@@ -16,6 +16,8 @@ import {
     Document,
     McpServer,
     Output,
+    PromptStep,
+    PythonStep,
     Ref,
     type ProcedureDefinition,
     type RefToken,
@@ -161,5 +163,26 @@ describe("ProcedureDefinition without a config", () =>
             strategy: [ { id: "x"; step: "anything"; inputs: { whatever: 1 } } ];
             outputs: [ { type: "unreal.asset"; destination: "/Game/A" } ];
         }>().toExtend<ProcedureDefinition<undefined>>();
+    });
+});
+
+describe("the core steps", () =>
+{
+    type PromptInstance = StepInstanceOf<typeof PromptStep>;
+    type PythonInstance = StepInstanceOf<typeof PythonStep>;
+
+    test("type their inputs", () =>
+    {
+        expectTypeOf<{
+            id: "p";
+            step: "prompt";
+            inputs: { prompt: "x"; files: { mesh: { description: "m"; path: RefToken } }; mcpServers: [ "unreal" ] };
+            outputs: { mesh: { path: "Mesh.fbx" } };
+        }>().toExtend<PromptInstance>();
+        expectTypeOf<{ id: "p"; step: "prompt"; inputs: { prompt: "x" } }>().not.toExtend<PromptInstance>();
+        expectTypeOf<{ id: "p"; step: "prompt"; inputs: { prompt: "x"; files: { mesh: { path: "a" } } } }>()
+            .not.toExtend<PromptInstance>();
+        expectTypeOf<{ id: "s"; step: "python"; inputs: { script: "Make.py"; args: [ RefToken, "--x" ] } }>().toExtend<PythonInstance>();
+        expectTypeOf<{ id: "s"; step: "python"; inputs: { script: 1 } }>().not.toExtend<PythonInstance>();
     });
 });

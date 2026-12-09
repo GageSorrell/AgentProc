@@ -53,6 +53,7 @@ export const ScriptStep = defineStep({
 });
 
 /**
- * The config.
+ * A config with only the `echo` and `script` step types, which the tests
+ * validate procedures against.
  */
 export const TestConfig = defineConfig({ steps: [ EchoStep, ScriptStep ] });

@@ -15,7 +15,6 @@ import type * as Vscode from "vscode";
 /**
  * Called by VS Code when the extension activates.
  *
- * @param _Context The extension's context.
  * @since 1.0.0
  */
 export function activate(_Context: Vscode.ExtensionContext): void {}

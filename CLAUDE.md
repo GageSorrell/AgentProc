@@ -74,4 +74,4 @@ _Add a brief overview of your project architecture_
 
 ## Conventions & Patterns
 
-_Add your project-specific conventions here_
+- Do not use `@param` or `@returns` tags in TSDoc comments.

@@ -95,6 +95,28 @@ export default defineConfig(
             "@sorrell/jsdoc-file-name": "error",
             "@typescript-eslint/no-require-imports": "off",
             "jsdoc/no-blank-block-descriptions": "off",
+            /* `@sorrell/eslint-config` selects the declaration inside each
+               `export` (`ExportNamedDeclaration > VariableDeclaration`), but a
+               JSDoc block above `export const` belongs to the `export`, so
+               every documented export was reported, and `--fix` inserted a
+               blank block between `export` and `const`.  Selecting the
+               `export` itself keeps the requirement, and lets the JSDoc block
+               above it satisfy it. */
+            "jsdoc/require-jsdoc":
+            [
+                "error",
+                {
+                    contexts:
+                    [
+                        "ExportNamedDeclaration:has(> TSTypeAliasDeclaration)",
+                        "ExportNamedDeclaration:has(> TSInterfaceDeclaration)",
+                        "ExportNamedDeclaration:has(> TSEnumDeclaration)",
+                        "ExportNamedDeclaration:has(> VariableDeclaration)",
+                        "ExportNamedDeclaration:has(> FunctionDeclaration)",
+                        "ExportNamedDeclaration:has(> ClassDeclaration)"
+                    ]
+                }
+            ],
             "jsdoc/sort-tags":
             [
                 "error",

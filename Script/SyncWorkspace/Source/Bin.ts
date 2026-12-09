@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * @module agent-proc-sync-workspace/Bin
- *
- * @file      Bin.ts
- * @author    Gage Sorrell <gage@sorrell.sh>
- * @copyright (c) 2026 Gage Sorrell
- * @license   MIT
- */
 
 /**
  * The entry point of `npm run unreal:sync`, which regenerates
@@ -21,8 +13,8 @@
  * @license   MIT
  */
 
-import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Effect, Path } from "effect";
+import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Failure } from "./Ui.ts";
 import { SyncWorkspace } from "./SyncWorkspace.ts";
 

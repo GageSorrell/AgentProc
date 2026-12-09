@@ -43,17 +43,11 @@ export type Document = typeof DocumentSchema.Type;
 export const Document = {
     /**
      * A document read from a file.
-     *
-     * @param Path The file's path.
-     * @returns The document.
      */
     file: (Path: string): Document => ({ _tag: "DocumentFile", path: Path }),
 
     /**
      * A document written in the procedure.
-     *
-     * @param Text The document's contents.
-     * @returns The document.
      */
     text: (Text: string): Document => ({ _tag: "DocumentText", text: Text })
 } as const;
@@ -81,7 +75,7 @@ export type Reference = typeof ReferenceSchema.Type;
 /**
  * Adds a note to a reference when one is given.
  */
-function WithNote<T extends object>(Value: T, Note: string | undefined): T & { readonly note?: string }
+function WithNote<Base extends object>(Value: Base, Note: string | undefined): Base & { readonly note?: string }
 {
     return Note === undefined ? Value : { ...Value, note: Note };
 }
@@ -94,38 +88,22 @@ function WithNote<T extends object>(Value: T, Note: string | undefined): T & { r
 export const Reference = {
     /**
      * An image file.
-     *
-     * @param Path The image's path.
-     * @param Note What to take from the image.
-     * @returns The reference.
      */
     image: (Path: string, Note?: string): Reference => WithNote({ _tag: "ReferenceImage", path: Path } as const, Note),
 
     /**
      * Any file.
-     *
-     * @param Path The file's path.
-     * @param Note What to take from the file.
-     * @returns The reference.
      */
     file: (Path: string, Note?: string): Reference => WithNote({ _tag: "ReferenceFile", path: Path } as const, Note),
 
     /**
      * An asset in the game engine, such as `/Game/Props/SM_Crate.SM_Crate`.
-     *
-     * @param ObjectPath The asset's object path.
-     * @param Note What to take from the asset.
-     * @returns The reference.
      */
     asset: (ObjectPath: string, Note?: string): Reference =>
         WithNote({ _tag: "ReferenceAsset", objectPath: ObjectPath } as const, Note),
 
     /**
      * Another procedure file, whose outputs are related to this one's.
-     *
-     * @param Path The procedure file's path.
-     * @param Note How the procedures relate.
-     * @returns The reference.
      */
     procedure: (Path: string, Note?: string): Reference =>
         WithNote({ _tag: "ReferenceProcedure", path: Path } as const, Note)
@@ -134,7 +112,8 @@ export const Reference = {
 const StringRecord = Schema.Record(Schema.String, Schema.String);
 
 /**
- * The schema of an MCP server.
+ * The schema that decodes an MCP server input, either a stdio command or an
+ * HTTP URL.
  *
  * @since 1.0.0
  */
@@ -165,11 +144,6 @@ export type McpServer = typeof McpServerSchema.Type;
 export const McpServer = {
     /**
      * A server that the agent starts and talks to over stdio.
-     *
-     * @param Command The executable.
-     * @param Args Its arguments.
-     * @param Env Environment variables to set for it.
-     * @returns The server.
      */
     stdio: (Command: string, Args: ReadonlyArray<string> = [], Env?: Readonly<Record<string, string>>): McpServer =>
         Env === undefined
@@ -178,10 +152,6 @@ export const McpServer = {
 
     /**
      * A server that is already running and is reached over HTTP.
-     *
-     * @param Url The server's URL.
-     * @param Headers Headers to send with each request.
-     * @returns The server.
      */
     http: (Url: string, Headers?: Readonly<Record<string, string>>): McpServer =>
         Headers === undefined

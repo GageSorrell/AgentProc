@@ -7,7 +7,6 @@
     "settings": {},
     // >>> unreal:sync >>> Ported from Plugin/Unreal/AgentProcDev.code-workspace, which Unreal generates; do not edit, as this is overwritten by `npm run unreal:sync`.
     "launch": {
-        "version": "0.2.0",
         "configurations": [
             {
                 "name": "Launch AgentProcDev (Debug)",
@@ -111,10 +110,10 @@
                 "type": "cppvsdbg",
                 "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
             }
-        ]
+        ],
+        "version": "0.2.0"
     },
     "tasks": {
-        "version": "2.0.0",
         "tasks": [
             {
                 "label": "AgentProcDev Win64 Debug Build",
@@ -277,7 +276,8 @@
                     "cwd": "E:\\UE_5.8.0-v209"
                 }
             }
-        ]
+        ],
+        "version": "2.0.0"
     }
     // <<< unreal:sync <<<
 }

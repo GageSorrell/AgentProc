@@ -84,8 +84,6 @@ export const live: Layer.Layer<ExecutionMode> = Layer.succeed(ExecutionMode)({
 /**
  * Steps really run, and each intent is passed to a function, for logging.
  *
- * @param Record Called with each intent.
- * @returns The layer.
  * @since 1.0.0
  */
 export function recording(Record: (Intent: Intent) => Effect.Effect<void>): Layer.Layer<ExecutionMode>

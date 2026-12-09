@@ -54,6 +54,46 @@ export {
     type ProcedureInputs,
     type References
 } from "./Procedure/Inputs.ts";
+export { build, type BuildEntry, type BuildOptions, type BuildStatus } from "./Engine/Build.ts";
+export { findFiles } from "./Engine/Glob.ts";
+export {
+    findConfig,
+    findProject,
+    importDefault,
+    listProcedureFiles,
+    loadProcedure,
+    loadProject,
+    procedureId,
+    resolveProcedureFiles
+} from "./Engine/Load.ts";
+export {
+    ConfigFileName,
+    ConfigNotFoundError,
+    LoadError,
+    procedureContext,
+    StateDirectoryName,
+    type LoadedProcedure,
+    type Project
+} from "./Engine/Project.ts";
+export {
+    makeRunId,
+    ProcedureInvalidError,
+    runProcedure,
+    type OutputRun,
+    type RunOptions,
+    type RunResult,
+    type StepRun,
+    type StepServicesWithoutMode
+} from "./Engine/Run.ts";
+export * as State from "./Engine/State.ts";
+export {
+    IssueSource,
+    validateConfig,
+    validateFile,
+    validateProcedure,
+    validateProperties,
+    ValidationIssue
+} from "./Engine/Validate.ts";
 export * as Output from "./Procedure/Output.ts";
 export {
     CoreOutputs,
@@ -104,6 +144,7 @@ export {
     PythonStep,
     WriteFileStep
 } from "./Step/Core/CoreSteps.ts";
+export * as Files from "./Step/Core/Files.ts";
 export { outputVariable } from "./Step/Core/Files.ts";
 export * as Execute from "./Step/Execute.ts";
 export * as ExecutionMode from "./Step/ExecutionMode.ts";

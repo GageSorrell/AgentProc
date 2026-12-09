@@ -28,24 +28,33 @@ import type { StepContext } from "../StepContext.ts";
 import type { StepIssue } from "../StepDefinition.ts";
 import { StepOutput, type FileOutputSpec } from "../StepOutput.ts";
 
+/** The pattern of an output name, which refs can name. */
+const OutputNamePattern: RegExp = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/u;
+
 /**
- * The schema of an output name, which refs can name.
+ * A filter for records whose keys are output names. Records do not report
+ * keys that their key schema rejects, but drop them, so names are checked here.
  *
  * @since 1.0.0
  */
-export const OutputName = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_][A-Za-z0-9_-]*$/u, {
-    message: "Expected an output name of letters, digits, \"_\" and \"-\", which does not start with \"-\""
-}));
+export const outputNames = Schema.makeFilter<{ readonly [Name: string]: unknown }>((Record) =>
+    Object.keys(Record)
+        .filter((Name: string) => !OutputNamePattern.test(Name))
+        .map((Name: string) => ({
+            path: [ Name ],
+            issue: `Expected an output name of letters, digits, "_" and "-", which does not start with "-", but got ${
+                JSON.stringify(Name) }`
+        })));
 
 /**
  * The schema of the `files` input of the program, python and node steps.
  *
  * @since 1.0.0
  */
-export const ProgramFiles = Schema.Record(OutputName, Schema.Struct({
+export const ProgramFiles = Schema.Record(Schema.String, Schema.Struct({
     path: Schema.optionalKey(Schema.String),
     description: Schema.optionalKey(Schema.String)
-}));
+})).check(outputNames);
 
 /**
  * The schema of the `files` input of the prompt step, whose files must be
@@ -53,10 +62,10 @@ export const ProgramFiles = Schema.Record(OutputName, Schema.Struct({
  *
  * @since 1.0.0
  */
-export const PromptFiles = Schema.Record(OutputName, Schema.Struct({
+export const PromptFiles = Schema.Record(Schema.String, Schema.Struct({
     path: Schema.optionalKey(Schema.String),
     description: Schema.NonEmptyString
-}));
+})).check(outputNames);
 
 /**
  * A file named by a `files` input.
@@ -72,8 +81,6 @@ export interface FileEntry
 /**
  * The file outputs of a `files` input.
  *
- * @param Files The `files` input.
- * @returns A file output for each file.
  * @since 1.0.0
  */
 export function fileOutputs(Files: { readonly [Name: string]: FileEntry } | undefined): { [Name: string]: FileOutputSpec }
@@ -85,9 +92,6 @@ export function fileOutputs(Files: { readonly [Name: string]: FileEntry } | unde
 /**
  * Reports the files whose names are taken by a step's other outputs.
  *
- * @param Files The `files` input.
- * @param Reserved The names of the step's other outputs.
- * @returns A problem for each file that uses one.
  * @since 1.0.0
  */
 export function reservedNameIssues(
@@ -118,9 +122,6 @@ export interface PlacedFile
 /**
  * Where each file of a `files` input is written.
  *
- * @param Files The `files` input.
- * @param Context The step's context.
- * @returns The files, at their absolute paths.
  * @since 1.0.0
  */
 export const placeFiles = Effect.fn("Files.placeFiles")(function* (
@@ -143,8 +144,6 @@ export const placeFiles = Effect.fn("Files.placeFiles")(function* (
 /**
  * The environment variable that holds the path of one output.
  *
- * @param Name The output's name.
- * @returns `AGENT_PROC_OUTPUT_<NAME>`.
  * @since 1.0.0
  */
 export function outputVariable(Name: string): string
@@ -155,9 +154,6 @@ export function outputVariable(Name: string): string
 /**
  * The environment variables that tell a program where to write its files.
  *
- * @param Files The files, at their absolute paths.
- * @param Context The step's context.
- * @returns The variables.
  * @since 1.0.0
  */
 export function outputEnvironment(Files: ReadonlyArray<PlacedFile>, Context: StepContext): { [Name: string]: string }
@@ -175,8 +171,6 @@ export function outputEnvironment(Files: ReadonlyArray<PlacedFile>, Context: Ste
 /**
  * The values of file outputs: their absolute paths, by name.
  *
- * @param Files The files.
- * @returns The paths, by output name.
  * @since 1.0.0
  */
 export function fileValues(Files: ReadonlyArray<PlacedFile>): { [Name: string]: string }

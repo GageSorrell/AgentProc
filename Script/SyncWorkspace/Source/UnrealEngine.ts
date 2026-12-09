@@ -48,9 +48,9 @@ export class EngineAssociationMissingError extends Schema.TaggedError<EngineAsso
 {
     override get message(): string
     {
-        return `"${ this.uprojectPath }" does not have an EngineAssociation, so its Unreal Engine build cannot `
-            + "be found. Associate it with a build by right-clicking it in File Explorer, then choosing "
-            + "\"Switch Unreal Engine version...\".";
+        return `"${ this.uprojectPath }" does not have an EngineAssociation, so its Unreal Engine build `
+            + "cannot be found. Associate it with a build by right-clicking it in File Explorer, then "
+            + "choosing \"Switch Unreal Engine version...\".";
     }
 }
 
@@ -147,7 +147,9 @@ export const FindUnrealBuild = Effect.fn("FindUnrealBuild")(function* (EngineAss
     {
         return yield* new UnrealBuildNotRegisteredError({
             engineAssociation: EngineAssociation,
-            registeredAssociations: Builds.map(({ association }: { readonly association: string }) => association)
+            registeredAssociations: Builds.map(
+                ({ association }: { readonly association: string }) => association
+            )
         });
     }
 

@@ -33,11 +33,11 @@ const Names = (What: string) => Schema.optionalKey(Schema.Array(Schema.String).a
 function UnknownNames(
     Property: string,
     Kind: string,
-    Names_: ReadonlyArray<string> | undefined,
+    Selected: ReadonlyArray<string> | undefined,
     Available: { readonly [Name: string]: unknown }
 ): ReadonlyArray<StepIssue>
 {
-    return (Names_ ?? []).flatMap((Name: string, Index: number): Array<StepIssue> =>
+    return (Selected ?? []).flatMap((Name: string, Index: number): Array<StepIssue> =>
         Name in Available
             ? []
             : [ {
@@ -53,7 +53,8 @@ function UnknownNames(
 const AgentNameOf = (Agent: string | undefined): string => Agent ?? "default";
 
 /**
- * The `prompt` step.
+ * The `prompt` step, which asks an agent runtime, such as Claude Code, to write
+ * the files that it declares, given the procedure's inputs.
  *
  * @since 1.0.0
  */

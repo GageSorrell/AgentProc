@@ -126,21 +126,21 @@ describe("ProcedureSchema", () =>
 
     it("rejects arrays nested more than one level, with the path of the problem", () =>
     {
-        const Result_ = Decode({ name: "Bad", strategy: [ [ [ { id: "a", step: "echo", inputs: {} } ] ] ] });
-        expect(Result_).toHaveProperty("issues");
-        const Issues = (Result_ as { issues: ReadonlyArray<{ path: ReadonlyArray<unknown> }> }).issues;
+        const Outcome = Decode({ name: "Bad", strategy: [ [ [ { id: "a", step: "echo", inputs: {} } ] ] ] });
+        expect(Outcome).toHaveProperty("issues");
+        const Issues = (Outcome as { issues: ReadonlyArray<{ path: ReadonlyArray<unknown> }> }).issues;
         expect(Issues.map((Issue) => Issue.path)).toContainEqual([ "strategy", 0, 0 ]);
     });
 
     it("rejects malformed inputs and outputs", () =>
     {
-        const Result_ = Decode({
+        const Outcome = Decode({
             name: "",
             inputs: { documents: { design: { _tag: "DocumentFile" } } },
             strategy: [ { id: "a", step: "echo" } ],
             outputs: [ { source: "x" } ]
         }) as { issues: ReadonlyArray<{ path: ReadonlyArray<unknown> }> };
-        expect(Result_.issues.map((Issue) => Issue.path)).toEqual(expect.arrayContaining([
+        expect(Outcome.issues.map((Issue) => Issue.path)).toEqual(expect.arrayContaining([
             [ "name" ],
             [ "inputs", "documents", "design", "path" ],
             [ "strategy", 0, "inputs" ],
@@ -178,9 +178,9 @@ describe("FileOutputType", () =>
                 procedure: { id: "Crate.proc.ts", name: "Crate", file: "", directory: Directory, documents: {}, references: {}, mcpServers: {} },
                 project: { root: Directory }
             };
-            const Result_ = yield* FileOutputType.handle({ source: Source, path: "Out/Nested/a.txt" }, Context);
+            const Outcome = yield* FileOutputType.handle({ source: Source, path: "Out/Nested/a.txt" }, Context);
             const Destination = PathService.join(Directory, "Out", "Nested", "a.txt");
-            expect(Result_).toEqual({ produced: [ Destination ] });
+            expect(Outcome).toEqual({ files: [ Destination ] });
             expect(yield* Fs.readFileString(Destination)).toBe("made");
 
             const Failed = yield* Effect.flip(FileOutputType.handle({ source: "missing.txt", path: "b.txt" }, Context));

@@ -94,8 +94,6 @@ export interface Agents
 /**
  * Parses each line of JSONL output that is a JSON object, skipping the rest.
  *
- * @param Text The output.
- * @returns The objects, in order.
  * @since 1.0.0
  */
 export function jsonLines(Text: string): ReadonlyArray<{ readonly [Key: string]: unknown }>

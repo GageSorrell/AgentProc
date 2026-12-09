@@ -36,8 +36,15 @@ export interface OutputContext
  */
 export interface OutputResult
 {
-    /** What the output produced: absolute file paths, or asset paths. */
-    readonly produced: ReadonlyArray<string>;
+
+    /**
+     * The absolute paths of the files the output wrote. A procedure is not up
+     * to date while any of them is missing.
+     */
+    readonly files: ReadonlyArray<string>;
+
+    /** What the output made that is not a file, such as the object paths of game engine assets. */
+    readonly assets?: ReadonlyArray<string>;
 }
 
 /**
@@ -89,7 +96,8 @@ export interface OutputTypeOptions<Name extends string, Inputs extends StepInput
 }
 
 /**
- * An output type.
+ * An output type: its name, the Schema of its inputs, and how it handles an
+ * output once the procedure's steps have run.
  *
  * @since 1.0.0
  */
@@ -104,7 +112,7 @@ export interface OutputTypeDefinition<Name extends string = string, Inputs exten
  *
  * @since 1.0.0
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- The inputs are contravariant in `handle`.
+
 export type AnyOutputTypeDefinition = OutputTypeDefinition<string, any>;
 
 /**
@@ -130,8 +138,6 @@ export interface OutputInstance
 /**
  * Defines an output type.
  *
- * @param Options The output type's name, description, inputs, and behavior.
- * @returns The output type, to be listed in `defineConfig`'s `outputs`.
  * @since 1.0.0
  */
 export function defineOutputType<const Name extends string, Inputs extends StepInputs>(
@@ -144,8 +150,6 @@ export function defineOutputType<const Name extends string, Inputs extends StepI
 /**
  * Whether a value is an output type.
  *
- * @param Value The value.
- * @returns `true` if it was made by `defineOutputType`.
  * @since 1.0.0
  */
 export function isOutputTypeDefinition(Value: unknown): Value is AnyOutputTypeDefinition
@@ -177,7 +181,7 @@ export const FileOutputType = defineOutputType({
                 source: PathService.resolve(Context.procedure.directory, Output.source),
                 destination: PathService.resolve(Context.procedure.directory, Output.path)
             });
-            return { produced: [ Destination ] };
+            return { files: [ Destination ] };
         },
         Effect.mapError((Error: { readonly reason: string }) =>
             new OutputFailedError({ type: "file", reason: Error.reason }))
@@ -200,8 +204,6 @@ export const CoreOutputs = [ FileOutputType ] as const;
  * A `file` output, which copies a file that a step made to a path relative to
  * the procedure file.
  *
- * @param Options The file to copy, usually a step output ref, and where to copy it.
- * @returns The output.
  * @since 1.0.0
  */
 export function file<const Options extends { readonly source: string; readonly path: string }>(

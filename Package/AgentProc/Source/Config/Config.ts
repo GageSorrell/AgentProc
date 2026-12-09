@@ -77,7 +77,8 @@ export interface Config<
 }
 
 /**
- * Any config.
+ * A config of any step types, output types, and agent runtimes, for code that
+ * accepts every config.
  *
  * @since 1.0.0
  */
@@ -86,8 +87,6 @@ export type AnyConfig = Config;
 /**
  * Defines the config, which `agent-proc.config.ts` exports by default.
  *
- * @param Options The step types, output types, agent runtimes, and procedure globs.
- * @returns The config.
  * @since 1.0.0
  */
 export function defineConfig<
@@ -108,8 +107,6 @@ export function defineConfig<
 /**
  * Whether a value is a config.
  *
- * @param Value The value.
- * @returns `true` if it was made by `defineConfig`.
  * @since 1.0.0
  */
 export function isConfig(Value: unknown): Value is AnyConfig
@@ -123,7 +120,7 @@ export function isConfig(Value: unknown): Value is AnyConfig
  *
  * @since 1.0.0
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Augmented by `agent-proc-env.d.ts`.
+
 export interface Register {}
 
 /**

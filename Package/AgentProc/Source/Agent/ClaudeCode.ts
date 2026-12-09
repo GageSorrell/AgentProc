@@ -57,8 +57,6 @@ function ToClaudeServer(Server: McpServer): object
 /**
  * The Claude Code agent runtime.
  *
- * @param Options The model, permissions, and executable.
- * @returns The runtime.
  * @since 1.0.0
  */
 export function ClaudeCode(Options: ClaudeCodeOptions = {}): AgentRuntime

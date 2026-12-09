@@ -11,21 +11,24 @@
  * @license   MIT
  */
 
+import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import process from "node:process";
 
 const Instance = new Server({ name: "echo", version: "1.0.0" }, { capabilities: { tools: {} } });
-const AnyObject = { type: "object", additionalProperties: true };
+const AnyObject = { additionalProperties: true, type: "object" };
 
 Instance.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: [
-        { name: "echo", description: "Returns its arguments.", inputSchema: AnyObject },
-        { name: "text", description: "Returns JSON text.", inputSchema: AnyObject },
-        { name: "fail", description: "Fails.", inputSchema: AnyObject }
+        { description: "Returns its arguments.", inputSchema: AnyObject, name: "echo" },
+        { description: "Returns JSON text.", inputSchema: AnyObject, name: "text" },
+        { description: "Fails.", inputSchema: AnyObject, name: "fail" }
     ]
 }));
 
+/* Plain JavaScript cannot annotate the parameter's type. */
+// eslint-disable-next-line @typescript-eslint/typedef
 Instance.setRequestHandler(CallToolRequestSchema, async (Request) =>
 {
     const Arguments = Request.params.arguments ?? {};
@@ -33,13 +36,17 @@ Instance.setRequestHandler(CallToolRequestSchema, async (Request) =>
     {
         case "echo":
             return {
-                content: [ { type: "text", text: JSON.stringify(Arguments) } ],
-                structuredContent: { echoed: Arguments, cwd: process.cwd(), marker: process.env.ECHO_MARKER ?? null }
+                content: [ { text: JSON.stringify(Arguments), type: "text" } ],
+                structuredContent: {
+                    cwd: process.cwd(),
+                    echoed: Arguments,
+                    marker: process.env.ECHO_MARKER ?? null
+                }
             };
         case "text":
-            return { content: [ { type: "text", text: "{\"count\":3}" } ] };
+            return { content: [ { text: "{\"count\":3}", type: "text" } ] };
         default:
-            return { content: [ { type: "text", text: "It went wrong." } ], isError: true };
+            return { content: [ { text: "It went wrong.", type: "text" } ], isError: true };
     }
 });
 

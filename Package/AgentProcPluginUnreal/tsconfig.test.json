@@ -1,0 +1,15 @@
+{
+    "extends": "@sorrell/tsconfig",
+    "compilerOptions": {
+        "composite": false,
+        "declarationMap": false,
+        "incremental": false,
+        "noEmit": true,
+        "rootDir": ".",
+        "types": [ "node" ]
+    },
+    "include": [
+        "Source",
+        "Tests"
+    ]
+}

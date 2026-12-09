@@ -73,8 +73,6 @@ function DescribeServer(Server: McpServer): string
 /**
  * Renders a prompt from its parts, as Markdown.
  *
- * @param Parts The procedure, task, documents, references, MCP servers and output files.
- * @returns The prompt.
  * @since 1.0.0
  */
 export function render(Parts: PromptParts): string
@@ -89,9 +87,9 @@ export function render(Parts: PromptParts): string
     {
         Sections.push([
             "# Documents",
-            ...Parts.documents.map((Document_: ComposedDocument) =>
-                `## ${ Document_.name }${ Document_.path === undefined ? "" : ` (${ Document_.path })` }\n\n`
-                + Document_.contents.trim())
+            ...Parts.documents.map((Composed: ComposedDocument) =>
+                `## ${ Composed.name }${ Composed.path === undefined ? "" : ` (${ Composed.path })` }\n\n`
+                + Composed.contents.trim())
         ].join("\n\n"));
     }
     if (Parts.references.length > 0)
@@ -101,9 +99,9 @@ export function render(Parts: PromptParts): string
             "",
             "Look at these as you need them.",
             "",
-            ...Parts.references.map((Reference_: ComposedReference) =>
-                `- **${ Reference_.name }** (${ Reference_.kind }): ${ Reference_.location }`
-                + (Reference_.note === undefined ? "" : `. ${ Reference_.note }`))
+            ...Parts.references.map((Composed: ComposedReference) =>
+                `- **${ Composed.name }** (${ Composed.kind }): ${ Composed.location }`
+                + (Composed.note === undefined ? "" : `. ${ Composed.note }`))
         ].join("\n"));
     }
     const Servers: ReadonlyArray<[ string, McpServer ]> = Object.entries(Parts.mcpServers);
@@ -135,12 +133,12 @@ export function render(Parts: PromptParts): string
  * Picks the named entries of a record, or all of them when no names are given.
  * Unknown names fail.
  */
-function Pick<T>(
+function Pick<Entry>(
     Step: string,
     Kind: string,
-    Record: { readonly [Name: string]: T },
+    Record: { readonly [Name: string]: Entry },
     Names: ReadonlyArray<string> | undefined
-): Effect.Effect<ReadonlyArray<[ string, T ]>, StepFailedError>
+): Effect.Effect<ReadonlyArray<[ string, Entry ]>, StepFailedError>
 {
     if (Names === undefined)
     {
@@ -152,7 +150,7 @@ function Pick<T>(
             step: Step,
             reason: `The procedure has no ${ Kind } named ${ Missing.map((Name) => `"${ Name }"`).join(", ") }.`
         }))
-        : Effect.succeed(Names.map((Name: string): [ string, T ] => [ Name, Record[Name]! ]));
+        : Effect.succeed(Names.map((Name: string): [ string, Entry ] => [ Name, Record[Name]! ]));
 }
 
 /**
@@ -179,8 +177,6 @@ export interface ComposeOptions
  * Composes a prompt step's prompt, reading its documents, and picks its MCP
  * servers.
  *
- * @param Options The procedure, the step's task, and the subsets of its inputs.
- * @returns The prompt and the MCP servers.
  * @since 1.0.0
  */
 export const compose = Effect.fn("Compose.compose")(function* (Options: ComposeOptions)
@@ -189,33 +185,33 @@ export const compose = Effect.fn("Compose.compose")(function* (Options: ComposeO
     const PathService: Path.Path = yield* Path.Path;
     const Directory: string = Options.procedure.directory;
     const Documents: Array<ComposedDocument> = [];
-    for (const [ Name, Document_ ] of yield* Pick<Document>(Options.step, "document", Options.procedure.documents, Options.documents))
+    for (const [ Name, DocumentInput ] of yield* Pick<Document>(Options.step, "document", Options.procedure.documents, Options.documents))
     {
-        if (Document_._tag === "DocumentText")
+        if (DocumentInput._tag === "DocumentText")
         {
-            Documents.push({ name: Name, contents: Document_.text });
+            Documents.push({ name: Name, contents: DocumentInput.text });
             continue;
         }
-        const Absolute: string = PathService.resolve(Directory, Document_.path);
+        const Absolute: string = PathService.resolve(Directory, DocumentInput.path);
         const Contents: string = yield* Fs.readFileString(Absolute).pipe(Effect.mapError((Error) =>
             new StepFailedError({ step: Options.step, reason: `Cannot read the document "${ Name }": ${ Error.message }` })));
         Documents.push({ name: Name, path: Absolute, contents: Contents });
     }
     const References: ReadonlyArray<ComposedReference> = (
         yield* Pick<Reference>(Options.step, "reference", Options.procedure.references, Options.references)
-    ).map(([ Name, Reference_ ]): ComposedReference =>
+    ).map(([ Name, ReferenceInput ]): ComposedReference =>
     {
-        const Note = Reference_.note === undefined ? {} : { note: Reference_.note };
-        switch (Reference_._tag)
+        const Note = ReferenceInput.note === undefined ? {} : { note: ReferenceInput.note };
+        switch (ReferenceInput._tag)
         {
             case "ReferenceAsset":
-                return { name: Name, kind: "asset", location: Reference_.objectPath, ...Note };
+                return { name: Name, kind: "asset", location: ReferenceInput.objectPath, ...Note };
             case "ReferenceImage":
-                return { name: Name, kind: "image", location: PathService.resolve(Directory, Reference_.path), ...Note };
+                return { name: Name, kind: "image", location: PathService.resolve(Directory, ReferenceInput.path), ...Note };
             case "ReferenceFile":
-                return { name: Name, kind: "file", location: PathService.resolve(Directory, Reference_.path), ...Note };
+                return { name: Name, kind: "file", location: PathService.resolve(Directory, ReferenceInput.path), ...Note };
             case "ReferenceProcedure":
-                return { name: Name, kind: "procedure", location: PathService.resolve(Directory, Reference_.path), ...Note };
+                return { name: Name, kind: "procedure", location: PathService.resolve(Directory, ReferenceInput.path), ...Note };
         }
     });
     const McpServers: McpServers = Object.fromEntries(

@@ -12,11 +12,11 @@
  * @license   MIT
  */
 
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { Effect, FileSystem, Path, Predicate, Schema, Stream } from "effect";
 import { FindUnrealBuild, ReadEngineAssociation } from "./UnrealEngine.ts";
 import { Intro, Note, Outro, WithSpinner } from "./Ui.ts";
 import { IsJsonObject, type JsonObject, MergeGenerated, ParseConfigurationObject } from "./CodeWorkspace.ts";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 /** The path of the Unreal project, relative to the monorepo root. */
 const UprojectRelativePath = "Plugin/Unreal/AgentProcDev.uproject";
@@ -64,7 +64,8 @@ export class GenerateProjectFilesError extends Schema.TaggedError<GenerateProjec
 {
     override get message(): string
     {
-        return `GenerateProjectFiles.bat in "${ this.buildDirectory }" failed with exit code ${ this.exitCode }:\n`
+        return `GenerateProjectFiles.bat in "${ this.buildDirectory }" failed with exit code `
+            + `${ this.exitCode }:\n`
             + this.output.trimEnd();
     }
 }
@@ -93,7 +94,10 @@ const GenerateProjectFiles = Effect.fn("GenerateProjectFiles")(function* (
     const PathService = yield* Path.Path;
     const Spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
-    yield* RequireFile(PathService.join(BuildDirectory, "GenerateProjectFiles.bat"), "Unreal's GenerateProjectFiles.bat");
+    yield* RequireFile(
+        PathService.join(BuildDirectory, "GenerateProjectFiles.bat"),
+        "Unreal's GenerateProjectFiles.bat"
+    );
 
     /* Node refuses to spawn batch files directly, so `cmd.exe` runs it.  The
        batch file may `pause` when it fails, so it gets no input, which lets
@@ -117,7 +121,11 @@ const GenerateProjectFiles = Effect.fn("GenerateProjectFiles")(function* (
 
     if (ExitCode !== 0)
     {
-        return yield* new GenerateProjectFilesError({ buildDirectory: BuildDirectory, exitCode: ExitCode, output: Output });
+        return yield* new GenerateProjectFilesError({
+            buildDirectory: BuildDirectory,
+            exitCode: ExitCode,
+            output: Output
+        });
     }
 });
 
@@ -201,13 +209,13 @@ const SelectPorted = (Generated: JsonObject): {
 
     return {
         configurations: Configurations,
-        skipped: AllConfigurations.filter((Configuration: JsonObject) => !IsLaunchable(Configuration)),
         content: {
-            launch: { version: Launch["version"] ?? "0.2.0", configurations: Configurations },
+            launch: { configurations: Configurations, version: Launch["version"] ?? "0.2.0" },
             ...PreLaunchTasks.length > 0
-                ? { tasks: { version: Tasks["version"] ?? "2.0.0", tasks: PreLaunchTasks } }
+                ? { tasks: { tasks: PreLaunchTasks, version: Tasks["version"] ?? "2.0.0" } }
                 : {}
         },
+        skipped: AllConfigurations.filter((Configuration: JsonObject) => !IsLaunchable(Configuration)),
         tasks: PreLaunchTasks
     };
 };

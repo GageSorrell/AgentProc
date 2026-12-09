@@ -26,6 +26,7 @@ export interface StepInstance
     readonly step: string;
     /** The step's inputs, which may hold refs. */
     readonly inputs: { readonly [Name: string]: unknown };
+
     /**
      * Where to write each file output, by output name. File outputs without a
      * path are written to `.agent-proc/work/<procedure>/<step>/`.
@@ -89,8 +90,6 @@ export interface PlacedStep<Instance = StepInstance>
  * Groups a strategy into stages, which run in order. The step instances of a
  * stage run concurrently.
  *
- * @param Strategy The strategy.
- * @returns Its stages.
  * @since 1.0.0
  */
 export function stages<Instance>(Strategy: Strategy<Instance>): ReadonlyArray<ReadonlyArray<PlacedStep<Instance>>>
@@ -105,8 +104,6 @@ export function stages<Instance>(Strategy: Strategy<Instance>): ReadonlyArray<Re
 /**
  * Lists a strategy's step instances in order.
  *
- * @param Strategy The strategy.
- * @returns Its step instances.
  * @since 1.0.0
  */
 export function instances<Instance>(Strategy: Strategy<Instance>): ReadonlyArray<PlacedStep<Instance>>

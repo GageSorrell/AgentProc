@@ -59,6 +59,7 @@ export interface ProcedureDefinitionOf<Instance, Output>
     readonly description?: string;
     /** Documents, references and MCP servers, by name. */
     readonly inputs?: ProcedureInputs;
+
     /**
      * The step instances. Top-level entries run in order, and those in a
      * nested array run concurrently.
@@ -94,8 +95,6 @@ export interface AssetProcedure extends ProcedureDefinitionOf<StepInstance, Outp
 /**
  * Defines a procedure, which a `.proc.ts` file exports by default.
  *
- * @param Definition The procedure's name, inputs, strategy, and outputs.
- * @returns The procedure.
  * @since 1.0.0
  */
 export function AssetProcedure(Definition: ProcedureDefinition): AssetProcedure
@@ -106,8 +105,6 @@ export function AssetProcedure(Definition: ProcedureDefinition): AssetProcedure
 /**
  * Whether a value is a procedure.
  *
- * @param Value The value.
- * @returns `true` if it was made by `AssetProcedure`.
  * @since 1.0.0
  */
 export function isAssetProcedure(Value: unknown): Value is AssetProcedure

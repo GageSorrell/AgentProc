@@ -20,7 +20,9 @@
     "plugin": "./Distribution/Index.js"
   },
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "vitest run"
   },
   "keywords": [
     "agent-proc",
@@ -39,6 +41,7 @@
     "@sorrell/agent-proc": "^1.0.0-alpha.1"
   },
   "devDependencies": {
+    "@effect/platform-node": "^4.0.0-rc.117",
     "@sorrell/agent-proc": "^1.0.0-alpha.1"
   }
 }

@@ -111,6 +111,7 @@ export interface StepDefinitionOptions<
     readonly inputs: Inputs;
     /** The step's outputs, or a function of its inputs that returns them. */
     readonly outputs: Outputs;
+
     /**
      * Checks that the schema cannot express, such as checks across inputs or
      * that need the file system. It is not run on inputs that hold refs.
@@ -147,14 +148,12 @@ export interface StepDefinition<
  *
  * @since 1.0.0
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- The inputs are contravariant in `execute`.
+
 export type AnyStepDefinition = StepDefinition<string, any, any>;
 
 /**
  * Defines a step type.
  *
- * @param Options The step's name, description, inputs, outputs, and behavior.
- * @returns The step type, to be listed in `defineConfig`'s `steps`.
  * @since 1.0.0
  */
 export function defineStep<
@@ -169,8 +168,6 @@ export function defineStep<
 /**
  * Whether a value is a step type.
  *
- * @param Value The value.
- * @returns `true` if it was made by `defineStep`.
  * @since 1.0.0
  */
 export function isStepDefinition(Value: unknown): Value is AnyStepDefinition
@@ -181,9 +178,6 @@ export function isStepDefinition(Value: unknown): Value is AnyStepDefinition
 /**
  * The outputs of a step type for given decoded inputs.
  *
- * @param Step The step type.
- * @param Inputs Its decoded inputs.
- * @returns Its record of outputs.
  * @since 1.0.0
  */
 export function resolveOutputs(Step: AnyStepDefinition, Inputs: unknown): StepOutputs

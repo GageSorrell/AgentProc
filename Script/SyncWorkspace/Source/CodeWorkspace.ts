@@ -73,7 +73,10 @@ const ParseConfiguration = (FilePath: string, Text: string): Effect.Effect<JsonN
     ParseJsonc(FilePath, Text).pipe(
         Effect.filterOrFail(
             (Tree: JsonNode) => Tree.type === "object",
-            () => new JsoncParseError({ path: FilePath, problems: [ "the top-level value is not an object" ] })
+            () => new JsoncParseError({
+                path: FilePath,
+                problems: [ "the top-level value is not an object" ]
+            })
         )
     );
 
@@ -144,7 +147,8 @@ const MergeArray = (
 {
     const ExistingItems = (Existing.children ?? []).map(getNodeValue);
     const NewItems = Generated
-        .filter((Item: unknown) => !ExistingItems.some((ExistingItem: unknown) => Equal.equals(ExistingItem, Item)))
+        .filter((Item: unknown) =>
+            !ExistingItems.some((ExistingItem: unknown) => Equal.equals(ExistingItem, Item)))
         .map((Item: unknown) => Serialize(Item, Depth + 1, Format));
 
     return NewItems.length > 0
@@ -232,7 +236,10 @@ export const StripGeneratedContent = (Text: string): string =>
  *
  * @since 1.0.0
  */
-export const ParseConfigurationObject = (FilePath: string, Text: string): Effect.Effect<JsonObject, JsoncParseError> =>
+export const ParseConfigurationObject = (
+    FilePath: string,
+    Text: string
+): Effect.Effect<JsonObject, JsoncParseError> =>
     ParseConfiguration(FilePath, Text).pipe(Effect.map((Tree: JsonNode) => getNodeValue(Tree) as JsonObject));
 
 /**

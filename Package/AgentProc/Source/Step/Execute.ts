@@ -82,8 +82,6 @@ export interface ProgramResult
  * `StepFailedError` that holds the end of the output if the program cannot be
  * started or exits with a nonzero code.
  *
- * @param Options The executable, arguments, working directory, environment and stdin.
- * @returns The exit code and output. In a dry run, an exit code of 0 and no output.
  * @since 1.0.0
  */
 export const program = Effect.fn("Execute.program")(function* (Options: ProgramOptions)
@@ -154,9 +152,6 @@ export interface ExpectedFile
  * Checks that a step wrote each of its file outputs. Nothing is checked in a
  * dry run.
  *
- * @param Step The step instance's `id`, for errors.
- * @param Files The files.
- * @returns Nothing, or a `StepFailedError` that lists the missing files.
  * @since 1.0.0
  */
 export const verifyFiles = Effect.fn("Execute.verifyFiles")(function* (Step: string, Files: ReadonlyArray<ExpectedFile>)
@@ -207,8 +202,6 @@ const MakeParentDirectories = Effect.fn("Execute.makeParentDirectories")(functio
  * Creates the directories of a step's file outputs, so that the step can write
  * them. Nothing is created in a dry run.
  *
- * @param Step The step instance's `id`, for errors.
- * @param Files The files.
  * @since 1.0.0
  */
 export const prepareFiles = Effect.fn("Execute.prepareFiles")(function* (Step: string, Files: ReadonlyArray<ExpectedFile>)
@@ -249,8 +242,6 @@ export interface AgentResult extends ProgramResult
  * the runtime needs (such as an MCP config) and the directories of the output
  * files, runs it with `program`, and checks that it wrote every output file.
  *
- * @param Options The runtime and the request.
- * @returns The agent's output. In a dry run, no output.
  * @since 1.0.0
  */
 export const agent = Effect.fn("Execute.agent")(function* (Options: AgentOptions)
@@ -366,8 +357,6 @@ function MakeTransport(Server: McpServer, Cwd: string | undefined): Transport
  * Calls one tool of an MCP server. It fails with a `StepFailedError` if the
  * server cannot be reached or the tool reports an error.
  *
- * @param Options The server, tool, and arguments.
- * @returns The tool's result. In a dry run, `null` and no text.
  * @since 1.0.0
  */
 export const mcpTool = Effect.fn("Execute.mcpTool")(function* (Options: McpToolOptions)
@@ -441,8 +430,6 @@ export interface CopyFileOptions
 /**
  * Copies a file, creating the destination's directory.
  *
- * @param Options The source and destination.
- * @returns The destination. In a dry run, the destination, and nothing is copied.
  * @since 1.0.0
  */
 export const copyFile = Effect.fn("Execute.copyFile")(function* (Options: CopyFileOptions)
@@ -480,8 +467,6 @@ export interface WriteFileOptions
 /**
  * Writes a file, creating its directory.
  *
- * @param Options The path and contents.
- * @returns The file's path. In a dry run, the path, and nothing is written.
  * @since 1.0.0
  */
 export const writeFile = Effect.fn("Execute.writeFile")(function* (Options: WriteFileOptions)

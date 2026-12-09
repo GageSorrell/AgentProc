@@ -35,13 +35,13 @@ export type RefToken = `\${{ ${ string } }}`;
  *
  * @since 1.0.0
  */
-export type WithRefs<T> =
+export type WithRefs<Type> =
     | RefToken
-    | (T extends ReadonlyArray<infer Element>
+    | (Type extends ReadonlyArray<infer Element>
         ? ReadonlyArray<WithRefs<Element>>
-        : T extends object
-            ? { readonly [Key in keyof T]: WithRefs<T[Key]> }
-            : T);
+        : Type extends object
+            ? { readonly [Key in keyof Type]: WithRefs<Type[Key]> }
+            : Type);
 
 /**
  * An object as it is written in a procedure, whose properties may hold tokens
@@ -49,7 +49,7 @@ export type WithRefs<T> =
  *
  * @since 1.0.0
  */
-export type WithRefProperties<T> = { readonly [Key in keyof T]: WithRefs<T[Key]> };
+export type WithRefProperties<Type> = { readonly [Key in keyof Type]: WithRefs<Type[Key]> };
 
 /**
  * The token for an output of a step.
@@ -139,9 +139,6 @@ const StepOutputPattern: RegExp = /^steps\.([A-Za-z0-9_][A-Za-z0-9_-]*)\.outputs
  * The token for an output of a step, typed so that it is accepted by any input
  * property.
  *
- * @param Step The `id` of the step instance.
- * @param Name The name of the output.
- * @returns `${{ steps.<Step>.outputs.<Name> }}`.
  * @since 1.0.0
  */
 export function output<const Step extends string, const Name extends string>(
@@ -169,8 +166,6 @@ export const projectRoot: ProjectRootToken = "${{ project.root }}";
 /**
  * The canonical token for a target.
  *
- * @param Target What the token refers to.
- * @returns The token.
  * @since 1.0.0
  */
 export function format(Target: RefTarget): RefToken
@@ -189,8 +184,6 @@ export function format(Target: RefTarget): RefToken
 /**
  * Parses the expression inside a token, such as `steps.model.outputs.fbx`.
  *
- * @param Expression The expression, without the braces.
- * @returns The target, or why the expression is not one.
  * @since 1.0.0
  */
 export function parseExpression(Expression: string): Result.Result<RefTarget, string>
@@ -222,8 +215,6 @@ export function parseExpression(Expression: string): Result.Result<RefTarget, st
  * Splits a string into text and tokens. A string without tokens is one text
  * segment, and the empty string has no segments.
  *
- * @param Text The string.
- * @returns Its segments, in order.
  * @since 1.0.0
  */
 export function parse(Text: string): ReadonlyArray<Segment>
@@ -254,8 +245,6 @@ export function parse(Text: string): ReadonlyArray<Segment>
 /**
  * Whether a string holds a token, valid or not.
  *
- * @param Text The string.
- * @returns `true` if it holds `${{ ... }}`.
  * @since 1.0.0
  */
 export function contains(Text: string): boolean
@@ -267,8 +256,6 @@ export function contains(Text: string): boolean
  * Whether a value is a string that is exactly one valid token, and so resolves
  * to the referenced value with its own type.
  *
- * @param Value The value.
- * @returns `true` if the value is exactly one token.
  * @since 1.0.0
  */
 export function isToken(Value: unknown): Value is RefToken
@@ -297,9 +284,6 @@ function IsPlainObject(Value: unknown): Value is Readonly<Record<string, unknown
 /**
  * Finds every token in a value, looking through arrays and plain objects.
  *
- * @param Value The value.
- * @param Path The path of the value, which prefixes the path of each token.
- * @returns The tokens, in the order they appear.
  * @since 1.0.0
  */
 export function collect(Value: unknown, Path: ReadonlyArray<string | number> = []): ReadonlyArray<Occurrence>
@@ -326,9 +310,6 @@ export function collect(Value: unknown, Path: ReadonlyArray<string | number> = [
  * Renders a value as the text that replaces a token embedded in a longer
  * string.
  *
- * @param Value The referenced value.
- * @returns Strings as they are, numbers, booleans and big integers with
- * `String`, `undefined` as the empty string, and anything else as JSON.
  * @since 1.0.0
  */
 export function stringify(Value: unknown): string
@@ -360,11 +341,6 @@ export type Lookup = (Target: RefTarget) => Option.Option<unknown>;
  * Replaces every token in a value, looking through arrays and plain objects.
  * The value itself is not changed.
  *
- * @param Value The value.
- * @param Lookup Looks up what each token refers to.
- * @param Path The path of the value, used in errors.
- * @returns The resolved value, or an error for the first token that cannot be
- * resolved.
  * @since 1.0.0
  */
 export function resolve(

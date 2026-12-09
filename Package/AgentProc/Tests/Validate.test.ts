@@ -17,9 +17,9 @@ import { Validate } from "../Source/Index.ts";
 /**
  * Decodes a value, returning the failure's message or `undefined`.
  */
-function Failure<S extends Schema.Codec<unknown, unknown>>(Schema_: S, Value: unknown): string | undefined
+function Failure<S extends Schema.Codec<unknown, unknown>>(Codec: S, Value: unknown): string | undefined
 {
-    const Decoded = Schema.decodeUnknownResult(Schema_)(Value);
+    const Decoded = Schema.decodeUnknownResult(Codec)(Value);
     return Result.isFailure(Decoded) ? Decoded.failure.message : undefined;
 }
 

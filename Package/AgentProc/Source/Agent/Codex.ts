@@ -64,9 +64,6 @@ function TomlTable(Table: Readonly<Record<string, string>>): string
  * The `-c` overrides that configure one MCP server. JSON strings and arrays of
  * strings are also valid TOML.
  *
- * @param Name The server's name.
- * @param Server The server.
- * @returns The arguments, in pairs of `-c` and `key=value`.
  * @since 1.0.0
  */
 export function mcpServerOverrides(Name: string, Server: McpServer): ReadonlyArray<string>
@@ -88,8 +85,6 @@ export function mcpServerOverrides(Name: string, Server: McpServer): ReadonlyArr
 /**
  * The Codex agent runtime.
  *
- * @param Options The model, sandbox, and executable.
- * @returns The runtime.
  * @since 1.0.0
  */
 export function Codex(Options: CodexOptions = {}): AgentRuntime

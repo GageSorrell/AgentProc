@@ -15,7 +15,7 @@ import { defineStep } from "../StepDefinition.ts";
 import { StepOutput } from "../StepOutput.ts";
 
 /**
- * The `write-file` step.
+ * The `write-file` step, which writes given contents to a file output.
  *
  * @since 1.0.0
  */

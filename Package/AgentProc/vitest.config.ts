@@ -3,7 +3,7 @@
  * `Tests/**\/*.test.ts`, and type tests are `Tests/**\/*.test-d.ts`, which
  * Vitest checks with `tsc` against `tsconfig.test.json`.
  *
- * @module AgentProc/Package/AgentProc/vitest.config
+ * @module @sorrell/agent-proc/vitest.config
  *
  * @file      vitest.config.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

@@ -26,7 +26,8 @@ function UnknownServer(Name: string, Available: { readonly [Name: string]: unkno
 }
 
 /**
- * The `mcp-tool` step.
+ * The `mcp-tool` step, which calls one tool of an MCP server that the
+ * procedure declares, and outputs the tool's result.
  *
  * @since 1.0.0
  */

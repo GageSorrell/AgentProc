@@ -119,8 +119,6 @@ export type PathOutputNames<Outputs extends StepOutputs> = {
  * Whether an output is written to a path, and so may be placed by a step
  * instance's `outputs` property.
  *
- * @param Spec The output.
- * @returns `true` for files and lists of files.
  * @since 1.0.0
  */
 export function isPathOutput(Spec: StepOutputSpec): Spec is FileOutputSpec | FilesOutputSpec
@@ -136,34 +134,21 @@ export function isPathOutput(Spec: StepOutputSpec): Spec is FileOutputSpec | Fil
 export const StepOutput = {
     /**
      * A single file, whose value is its absolute path.
-     *
-     * @param Options The output's description and expected extension.
-     * @returns The output.
      */
     file: (Options: Omit<FileOutputSpec, "_tag"> = {}): FileOutputSpec => ({ _tag: "File", ...Options }),
 
     /**
      * A list of files, whose value is their absolute paths.
-     *
-     * @param Options The output's description.
-     * @returns The output.
      */
     files: (Options: StepOutputOptions = {}): FilesOutputSpec => ({ _tag: "Files", ...Options }),
 
     /**
      * A string.
-     *
-     * @param Options The output's description.
-     * @returns The output.
      */
     text: (Options: StepOutputOptions = {}): TextOutputSpec => ({ _tag: "Text", ...Options }),
 
     /**
      * A value decoded by a schema.
-     *
-     * @param Schema The schema that decodes the value.
-     * @param Options The output's description.
-     * @returns The output.
      */
     json: <S extends Schema.Codec<unknown, unknown>>(Schema: S, Options: StepOutputOptions = {}): JsonOutputSpec<S> =>
         ({ _tag: "Json", schema: Schema, ...Options })

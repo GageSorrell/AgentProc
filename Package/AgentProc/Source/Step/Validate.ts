@@ -57,18 +57,15 @@ export interface DeferredCheck
  * A filter from a predicate. The predicate returns `true` (or `undefined`) for
  * a valid value, and `false` or a message for an invalid one.
  *
- * @param Predicate The predicate.
- * @param Message The message for a value for which the predicate returns `false`.
- * @returns The filter.
  * @since 1.0.0
  */
-export function property<T>(
-    Predicate: (Value: T) => boolean | string | undefined,
+export function property<Type>(
+    Predicate: (Value: Type) => boolean | string | undefined,
     Message?: string
-): SchemaAST.Filter<T>
+): SchemaAST.Filter<Type>
 {
-    return Schema.makeFilter<T>(
-        (Value: T) => Predicate(Value),
+    return Schema.makeFilter<Type>(
+        (Value: Type) => Predicate(Value),
         Message === undefined ? undefined : { message: Message, expected: Message }
     );
 }
@@ -76,8 +73,6 @@ export function property<T>(
 /**
  * A filter for paths that end in one of the given extensions, ignoring case.
  *
- * @param Extensions The extensions, such as `".py"`.
- * @returns The filter.
  * @since 1.0.0
  */
 export function extension(...Extensions: readonly [ string, ...Array<string> ]): SchemaAST.Filter<string>
@@ -108,8 +103,6 @@ export type EntryKind = "file" | "directory" | "any";
  * relative to the procedure's directory. While decoding, the filter only checks
  * that the path is not empty; validation checks that it exists.
  *
- * @param Kind The kind of entry the path names, `"file"` by default.
- * @returns The filter.
  * @since 1.0.0
  */
 export function fileExists(Kind: EntryKind = "file"): SchemaAST.Filter<string>
@@ -165,8 +158,6 @@ const CheckExists = Effect.fn("Validate.fileExists")(function* (
  * The deferred checks of a schema node, including those of the members of a
  * union, such as the one `Schema.optional` makes.
  *
- * @param Ast The schema node.
- * @returns Its deferred checks.
  * @since 1.0.0
  */
 export function deferredChecks(Ast: SchemaAST.AST): ReadonlyArray<DeferredCheck>
@@ -191,10 +182,6 @@ export function deferredChecks(Ast: SchemaAST.AST): ReadonlyArray<DeferredCheck>
  * Runs the deferred checks of each property of a step's inputs. Values that
  * hold refs are skipped, since they are only known when the procedure runs.
  *
- * @param Inputs The schema of the step's inputs.
- * @param Value The step instance's inputs.
- * @param Context The directory that relative paths are relative to.
- * @returns A problem for each check that failed.
  * @since 1.0.0
  */
 export const runDeferredChecks = Effect.fn("Validate.runDeferredChecks")(function* (

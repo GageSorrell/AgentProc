@@ -11,7 +11,13 @@
  */
 
 import { Effect, FileSystem, Schema } from "effect";
-import { type Node as JsonNode, type ParseError, getNodeValue, parseTree, printParseErrorCode } from "jsonc-parser";
+import {
+    type Node as JsonNode,
+    type ParseError,
+    getNodeValue,
+    parseTree,
+    printParseErrorCode
+} from "jsonc-parser";
 
 /**
  * Raised when a file is not valid JSONC.
@@ -60,7 +66,7 @@ export const ParseJsonc = (FilePath: string, Text: string): Effect.Effect<JsonNo
  *
  * @since 1.0.0
  */
-export const DecodeJsoncFile = <T, E, RD>(Codec: Schema.Codec<T, E, RD>) =>
+export const DecodeJsoncFile = <Type, Encoded, R>(Codec: Schema.Codec<Type, Encoded, R>) =>
     Effect.fn("DecodeJsoncFile")(function* (FilePath: string)
     {
         const FileSystemService = yield* FileSystem.FileSystem;
