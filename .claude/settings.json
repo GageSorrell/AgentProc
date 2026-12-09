@@ -1,5 +1,19 @@
 {
+  "useAutoModeDuringPlan": false,
   "hooks": {
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/allow-in-plan-mode.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Plan mode: auto-approving"
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "hooks": [
