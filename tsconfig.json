@@ -1,0 +1,17 @@
+{
+    "files": [],
+    "references": [
+        {
+            "path": "./Package/AgentProc"
+        },
+        {
+            "path": "./Package/AgentProcPluginUnreal"
+        },
+        {
+            "path": "./Package/CodeExtension"
+        },
+        {
+            "path": "./Script/SyncWorkspace"
+        }
+    ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "@sorrell/agent-proc-plugin-unreal",
+  "version": "1.0.0-alpha.1",
+  "private": false,
+  "description": "AgentProc steps and output types for Unreal Engine: import assets and place groups of actors through the AgentProc editor plugin.",
+  "license": "MIT",
+  "author": "Gage Sorrell <gage@sorrell.sh>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./Distribution/Index.d.ts",
+      "default": "./Distribution/Index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "Distribution"
+  ],
+  "agentProc": {
+    "plugin": "./Distribution/Index.js"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "keywords": [
+    "agent-proc",
+    "agent-proc-plugin",
+    "unreal",
+    "unreal-engine",
+    "mcp",
+    "effect",
+    "sorrell"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "effect": "^4.0.0-rc.117"
+  },
+  "peerDependencies": {
+    "@sorrell/agent-proc": "^1.0.0-alpha.1"
+  },
+  "devDependencies": {
+    "@sorrell/agent-proc": "^1.0.0-alpha.1"
+  }
+}

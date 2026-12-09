@@ -6,15 +6,26 @@
   "workspaces": [
     "./Documentation",
     "./Script/*",
-    "./Package/AgentProc"
+    "./Package/AgentProc",
+    "./Package/AgentProcPluginUnreal",
+    "./Package/CodeExtension"
   ],
   "type": "module",
+  "scripts": {
+    "build": "tsc -b && npm run build -w agent-proc-vscode",
+    "typecheck": "tsc -b && npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "unreal:sync": "npm run sync --workspace=agent-proc-sync-workspace"
+  },
   "devDependencies": {
-    "@sorrell/tsconfig": "^2.1.0",
-    "typescript": "^6.0.3",
+    "@effect/vitest": "^4.0.0-rc.117",
     "@eslint/eslintrc": "3.3.6",
     "@sorrell/eslint-config": "2.3.0",
+    "@sorrell/tsconfig": "^2.1.0",
     "@types/node": "22.20.3",
-    "eslint": "9.39.5"
+    "eslint": "9.39.5",
+    "eslint-plugin-react-perf": "3.4.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

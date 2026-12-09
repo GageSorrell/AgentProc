@@ -4,5 +4,280 @@
             "path": "."
         }
     ],
-    "settings": {}
+    "settings": {},
+    // >>> unreal:sync >>> Ported from Plugin/Unreal/AgentProcDev.code-workspace, which Unreal generates; do not edit, as this is overwritten by `npm run unreal:sync`.
+    "launch": {
+        "version": "0.2.0",
+        "configurations": [
+            {
+                "name": "Launch AgentProcDev (Debug)",
+                "request": "launch",
+                "program": "E:\\AgentProc\\Plugin\\Unreal\\Binaries\\Win64\\AgentProcDev-Win64-Debug.exe",
+                "preLaunchTask": "AgentProcDev Win64 Debug Build",
+                "args": [],
+                "cwd": "E:\\UE_5.8.0-v209",
+                "stopAtEntry": false,
+                "console": "integratedTerminal",
+                "type": "cppvsdbg",
+                "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
+            },
+            {
+                "name": "Launch AgentProcDev (DebugGame)",
+                "request": "launch",
+                "program": "E:\\AgentProc\\Plugin\\Unreal\\Binaries\\Win64\\AgentProcDev-Win64-DebugGame.exe",
+                "preLaunchTask": "AgentProcDev Win64 DebugGame Build",
+                "args": [],
+                "cwd": "E:\\UE_5.8.0-v209",
+                "stopAtEntry": false,
+                "console": "integratedTerminal",
+                "type": "cppvsdbg",
+                "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
+            },
+            {
+                "name": "Launch AgentProcDev (Development)",
+                "request": "launch",
+                "program": "E:\\AgentProc\\Plugin\\Unreal\\Binaries\\Win64\\AgentProcDev.exe",
+                "preLaunchTask": "AgentProcDev Win64 Development Build",
+                "args": [],
+                "cwd": "E:\\UE_5.8.0-v209",
+                "stopAtEntry": false,
+                "console": "integratedTerminal",
+                "type": "cppvsdbg",
+                "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
+            },
+            {
+                "name": "Launch AgentProcDev (Test)",
+                "request": "launch",
+                "program": "E:\\AgentProc\\Plugin\\Unreal\\Binaries\\Win64\\AgentProcDev-Win64-Test.exe",
+                "preLaunchTask": "AgentProcDev Win64 Test Build",
+                "args": [],
+                "cwd": "E:\\UE_5.8.0-v209",
+                "stopAtEntry": false,
+                "console": "integratedTerminal",
+                "type": "cppvsdbg",
+                "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
+            },
+            {
+                "name": "Launch AgentProcDev (Shipping)",
+                "request": "launch",
+                "program": "E:\\AgentProc\\Plugin\\Unreal\\Binaries\\Win64\\AgentProcDev-Win64-Shipping.exe",
+                "preLaunchTask": "AgentProcDev Win64 Shipping Build",
+                "args": [],
+                "cwd": "E:\\UE_5.8.0-v209",
+                "stopAtEntry": false,
+                "console": "integratedTerminal",
+                "type": "cppvsdbg",
+                "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
+            },
+            {
+                "name": "Launch AgentProcDevEditor (Debug)",
+                "request": "launch",
+                "program": "E:\\UE_5.8.0-v209\\Engine\\Binaries\\Win64\\UnrealEditor-Win64-Debug.exe",
+                "preLaunchTask": "AgentProcDevEditor Win64 Debug Build",
+                "args": [
+                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject"
+                ],
+                "cwd": "E:\\UE_5.8.0-v209",
+                "stopAtEntry": false,
+                "console": "integratedTerminal",
+                "type": "cppvsdbg",
+                "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
+            },
+            {
+                "name": "Launch AgentProcDevEditor (DebugGame)",
+                "request": "launch",
+                "program": "E:\\UE_5.8.0-v209\\Engine\\Binaries\\Win64\\UnrealEditor-Win64-DebugGame.exe",
+                "preLaunchTask": "AgentProcDevEditor Win64 DebugGame Build",
+                "args": [
+                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject"
+                ],
+                "cwd": "E:\\UE_5.8.0-v209",
+                "stopAtEntry": false,
+                "console": "integratedTerminal",
+                "type": "cppvsdbg",
+                "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
+            },
+            {
+                "name": "Launch AgentProcDevEditor (Development)",
+                "request": "launch",
+                "program": "E:\\UE_5.8.0-v209\\Engine\\Binaries\\Win64\\UnrealEditor.exe",
+                "preLaunchTask": "AgentProcDevEditor Win64 Development Build",
+                "args": [
+                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject"
+                ],
+                "cwd": "E:\\UE_5.8.0-v209",
+                "stopAtEntry": false,
+                "console": "integratedTerminal",
+                "type": "cppvsdbg",
+                "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
+            }
+        ]
+    },
+    "tasks": {
+        "version": "2.0.0",
+        "tasks": [
+            {
+                "label": "AgentProcDev Win64 Debug Build",
+                "group": "build",
+                "command": "Engine\\Build\\BatchFiles\\Build.bat",
+                "args": [
+                    "AgentProcDev",
+                    "Win64",
+                    "Debug",
+                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "-waitmutex"
+                ],
+                "problemMatcher": "$msCompile",
+                "type": "shell",
+                "options": {
+                    "cwd": "E:\\UE_5.8.0-v209"
+                }
+            },
+            {
+                "label": "AgentProcDev Win64 DebugGame Build",
+                "group": "build",
+                "command": "Engine\\Build\\BatchFiles\\Build.bat",
+                "args": [
+                    "AgentProcDev",
+                    "Win64",
+                    "DebugGame",
+                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "-waitmutex"
+                ],
+                "problemMatcher": "$msCompile",
+                "type": "shell",
+                "options": {
+                    "cwd": "E:\\UE_5.8.0-v209"
+                }
+            },
+            {
+                "label": "AgentProcDev Win64 Development Build",
+                "group": "build",
+                "command": "Engine\\Build\\BatchFiles\\Build.bat",
+                "args": [
+                    "AgentProcDev",
+                    "Win64",
+                    "Development",
+                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "-waitmutex"
+                ],
+                "problemMatcher": "$msCompile",
+                "type": "shell",
+                "options": {
+                    "cwd": "E:\\UE_5.8.0-v209"
+                }
+            },
+            {
+                "label": "AgentProcDev Win64 Test Build",
+                "group": "build",
+                "command": "Engine\\Build\\BatchFiles\\Build.bat",
+                "args": [
+                    "AgentProcDev",
+                    "Win64",
+                    "Test",
+                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "-waitmutex"
+                ],
+                "problemMatcher": "$msCompile",
+                "type": "shell",
+                "options": {
+                    "cwd": "E:\\UE_5.8.0-v209"
+                }
+            },
+            {
+                "label": "AgentProcDev Win64 Shipping Build",
+                "group": "build",
+                "command": "Engine\\Build\\BatchFiles\\Build.bat",
+                "args": [
+                    "AgentProcDev",
+                    "Win64",
+                    "Shipping",
+                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "-waitmutex"
+                ],
+                "problemMatcher": "$msCompile",
+                "type": "shell",
+                "options": {
+                    "cwd": "E:\\UE_5.8.0-v209"
+                }
+            },
+            {
+                "label": "AgentProcDevEditor Win64 Debug Build",
+                "group": "build",
+                "command": "Engine\\Build\\BatchFiles\\Build.bat",
+                "args": [
+                    "AgentProcDevEditor",
+                    "Win64",
+                    "Debug",
+                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "-waitmutex"
+                ],
+                "problemMatcher": "$msCompile",
+                "dependsOn": [
+                    "ShaderCompileWorker Win64 Development Build"
+                ],
+                "type": "shell",
+                "options": {
+                    "cwd": "E:\\UE_5.8.0-v209"
+                }
+            },
+            {
+                "label": "AgentProcDevEditor Win64 DebugGame Build",
+                "group": "build",
+                "command": "Engine\\Build\\BatchFiles\\Build.bat",
+                "args": [
+                    "AgentProcDevEditor",
+                    "Win64",
+                    "DebugGame",
+                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "-waitmutex"
+                ],
+                "problemMatcher": "$msCompile",
+                "dependsOn": [
+                    "ShaderCompileWorker Win64 Development Build"
+                ],
+                "type": "shell",
+                "options": {
+                    "cwd": "E:\\UE_5.8.0-v209"
+                }
+            },
+            {
+                "label": "AgentProcDevEditor Win64 Development Build",
+                "group": "build",
+                "command": "Engine\\Build\\BatchFiles\\Build.bat",
+                "args": [
+                    "AgentProcDevEditor",
+                    "Win64",
+                    "Development",
+                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "-waitmutex"
+                ],
+                "problemMatcher": "$msCompile",
+                "dependsOn": [
+                    "ShaderCompileWorker Win64 Development Build"
+                ],
+                "type": "shell",
+                "options": {
+                    "cwd": "E:\\UE_5.8.0-v209"
+                }
+            },
+            {
+                "label": "ShaderCompileWorker Win64 Development Build",
+                "group": "build",
+                "command": "Engine\\Build\\BatchFiles\\Build.bat",
+                "args": [
+                    "ShaderCompileWorker",
+                    "Win64",
+                    "Development",
+                    "-waitmutex"
+                ],
+                "problemMatcher": "$msCompile",
+                "type": "shell",
+                "options": {
+                    "cwd": "E:\\UE_5.8.0-v209"
+                }
+            }
+        ]
+    }
+    // <<< unreal:sync <<<
 }

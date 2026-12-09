@@ -1,0 +1,13 @@
+{
+    "extends": "@sorrell/tsconfig",
+    "compilerOptions": {
+        "emitDeclarationOnly": true,
+        "noEmit": false,
+        "outDir": "./Distribution/Types",
+        "rootDir": "./Source",
+        "types": [ "node", "vscode" ]
+    },
+    "include": [
+        "Source"
+    ]
+}

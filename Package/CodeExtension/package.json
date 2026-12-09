@@ -1,0 +1,34 @@
+{
+  "name": "agent-proc-vscode",
+  "displayName": "AgentProc",
+  "version": "1.0.0-alpha.1",
+  "private": true,
+  "description": "Diagnostics, CodeLens, and commands for AgentProc procedure files (.proc.ts).",
+  "license": "MIT",
+  "author": "Gage Sorrell <gage@sorrell.sh>",
+  "publisher": "sorrell",
+  "type": "module",
+  "main": "./Distribution/Extension.cjs",
+  "engines": {
+    "vscode": "^1.105.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/agent-proc.config.ts"
+  ],
+  "contributes": {},
+  "scripts": {
+    "build": "tsc -b && esbuild ./Source/Extension.ts --bundle --platform=node --format=cjs --target=node22 --external:vscode --sourcemap --outfile=./Distribution/Extension.cjs"
+  },
+  "dependencies": {
+    "effect": "^4.0.0-rc.117"
+  },
+  "devDependencies": {
+    "@types/vscode": "~1.105.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^6.0.3"
+  }
+}

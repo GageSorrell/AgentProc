@@ -1,0 +1,126 @@
+/**
+ * The public API of `@sorrell/agent-proc`.
+ *
+ * @module @sorrell/agent-proc
+ *
+ * @file      Index.ts
+ * @author    Gage Sorrell <gage@sorrell.sh>
+ * @copyright (c) 2026 Gage Sorrell
+ * @license   MIT
+ */
+
+export {
+    jsonLines,
+    type AgentCommand,
+    type AgentRuntime,
+    type Agents,
+    type PromptOutputFile,
+    type PromptRequest
+} from "./Agent/AgentRuntime.ts";
+export { ClaudeCode, type ClaudeCodeOptions, type ClaudeCodePermissionMode } from "./Agent/ClaudeCode.ts";
+export { Codex, mcpServerOverrides, type CodexOptions, type CodexSandbox } from "./Agent/Codex.ts";
+export * as Compose from "./Agent/Compose.ts";
+export {
+    defineConfig,
+    isConfig,
+    DefaultProcedureGlobs,
+    type AgentName,
+    type AnyConfig,
+    type Config,
+    type ConfigOptions,
+    type Register,
+    type RegisteredConfig
+} from "./Config/Config.ts";
+export {
+    AssetProcedure,
+    isAssetProcedure,
+    OutputInstanceSchema,
+    ProcedureSchema,
+    type OutputPaths,
+    type ProcedureDefinition,
+    type ProcedureDefinitionOf,
+    type StepInstanceOf
+} from "./Procedure/AssetProcedure.ts";
+export {
+    Document,
+    DocumentSchema,
+    McpServer,
+    McpServerSchema,
+    ProcedureInputsSchema,
+    Reference,
+    ReferenceSchema,
+    type Documents,
+    type McpServers,
+    type ProcedureInputs,
+    type References
+} from "./Procedure/Inputs.ts";
+export * as Output from "./Procedure/Output.ts";
+export {
+    CoreOutputs,
+    defineOutputType,
+    FileOutputType,
+    isOutputTypeDefinition,
+    OutputFailedError,
+    type AnyOutputTypeDefinition,
+    type OutputContext,
+    type OutputInstance,
+    type OutputInstanceOf,
+    type OutputResult,
+    type OutputTypeDefinition,
+    type OutputTypeOptions
+} from "./Procedure/Output.ts";
+export * as Ref from "./Procedure/Ref.ts";
+export { UnresolvedRefError, type RefTarget, type RefToken, type WithRefProperties, type WithRefs } from "./Procedure/Ref.ts";
+export * as Strategy from "./Procedure/Strategy.ts";
+export type { PlacedStep, StepInstance, StrategyEntry } from "./Procedure/Strategy.ts";
+export type {
+    ProcedureContext,
+    ProjectContext,
+    StepContext,
+    StepServices,
+    ValidationContext
+} from "./Step/StepContext.ts";
+export {
+    defineStep,
+    isStepDefinition,
+    resolveOutputs,
+    type AnyStepDefinition,
+    type ResolvedStepOutputs,
+    type ScaffoldHints,
+    type StepDefinition,
+    type StepDefinitionOptions,
+    type StepInputs,
+    type StepIssue,
+    type StepOutputsOption,
+    type StepResult
+} from "./Step/StepDefinition.ts";
+export { StepFailedError } from "./Step/StepError.ts";
+export {
+    CoreSteps,
+    McpToolStep,
+    NodeStep,
+    ProgramStep,
+    PromptStep,
+    PythonStep,
+    WriteFileStep
+} from "./Step/Core/CoreSteps.ts";
+export { outputVariable } from "./Step/Core/Files.ts";
+export * as Execute from "./Step/Execute.ts";
+export * as ExecutionMode from "./Step/ExecutionMode.ts";
+export type { Intent } from "./Step/ExecutionMode.ts";
+export {
+    isPathOutput,
+    StepOutput,
+    type FileOutputSpec,
+    type FilesOutputSpec,
+    type JsonOutputSpec,
+    type PathOutputNames,
+    type StepOutputOptions,
+    type StepOutputs,
+    type StepOutputSpec,
+    type StepOutputValue,
+    type StepOutputValues,
+    type TextOutputSpec
+} from "./Step/StepOutput.ts";
+export * as Validate from "./Step/Validate.ts";
+export { Version } from "./Version.ts";

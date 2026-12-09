@@ -1,0 +1,17 @@
+# Unreal Engine build output and editor state for the AgentProcDev host project.
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+.vscode/
+*.sln
+*.slnx
+*.code-workspace
+.ignore
+*.vsconfig
+.vsconfig
+
+# The same, for plugins developed in this project.
+Plugins/*/Binaries/
+Plugins/*/Intermediate/

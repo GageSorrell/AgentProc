@@ -15,13 +15,11 @@
  * @license   MIT
  */
 
-import ExpoConfig from "eslint-config-expo/flat.js";
 import ReactPerf  from "eslint-plugin-react-perf";
 import SorrellConfig from "@sorrell/eslint-config";
 import { defineConfig } from "eslint/config";
 
 export default defineConfig(
-    ExpoConfig,
     SorrellConfig,
     {
         files: [ "**/Application/**/*.js" ],
