@@ -74,4 +74,6 @@
 dolt:
     shared-server: true
 sync:
-    # remote: "git@github.com:GageSorrell/AgentProc.git"
+    remote: "git@github.com:GageSorrell/AssetProc.git"
+
+# remote: "git@github.com:GageSorrell/AgentProc.git"
