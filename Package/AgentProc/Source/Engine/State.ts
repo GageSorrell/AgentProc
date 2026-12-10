@@ -3,7 +3,9 @@
  *
  * A procedure's fingerprint is a SHA-256 hash of the config file, the
  * procedure file, the files of its documents and references, and the files
- * that its step inputs name (such as a `python` step's script). A procedure is
+ * that its step inputs name (such as a `python` step's script). It hashes
+ * their project-relative paths and their contents with CRLF normalized to LF,
+ * so it is the same in every clone of a project. A procedure is
  * up to date when its fingerprint matches the one recorded when it was last
  * built, and every file its outputs wrote still exists.
  *
@@ -19,6 +21,7 @@ import { createHash } from "node:crypto";
 import { Effect, FileSystem, Path, Schema } from "effect";
 import * as Ref from "../Procedure/Ref.ts";
 import * as Strategy from "../Procedure/Strategy.ts";
+import { hashBytes } from "../Utility/Hash.ts";
 import { StateDirectoryName, type LoadedProcedure, type Project } from "./Project.ts";
 import type { RunResult } from "./Run.ts";
 
@@ -156,7 +159,97 @@ function Strings(Value: unknown): ReadonlyArray<string>
 }
 
 /**
- * Computes a procedure's fingerprint.
+ * The version of how fingerprints are computed. It is part of each
+ * fingerprint, so a fingerprint computed another way never matches.
+ *
+ * - 1: hashed absolute paths and raw bytes.
+ * - 2: hashes project-relative POSIX paths, and text files with CRLF
+ *   normalized to LF, so the same project has the same fingerprint on every
+ *   machine.
+ *
+ * @since 1.0.0
+ */
+export const FingerprintVersion = 2;
+
+/**
+ * The hash of a required input that does not exist.
+ *
+ * @since 1.0.0
+ */
+export const MissingInput = "missing";
+
+/**
+ * One file that went into a fingerprint.
+ *
+ * @since 1.0.0
+ */
+export interface FingerprintInput
+{
+
+    /**
+     * What the file is to the procedure: `config`, `procedure`,
+     * `document:<name>`, `reference:<name>`, or `input:<step ID>` for a file
+     * that a step's inputs name.
+     */
+    readonly label: string;
+
+    /** The file's POSIX path, relative to the project's root. */
+    readonly path: string;
+
+    /** The file's hash, from `Hash.hashBytes`, or `"missing"`. */
+    readonly sha256: string;
+}
+
+/**
+ * A procedure's fingerprint, and the files it was computed from.
+ *
+ * @since 1.0.0
+ */
+export interface Fingerprint
+{
+
+    /** The SHA-256 hash, as hex, of the version and every input. */
+    readonly fingerprint: string;
+
+    /** The `FingerprintVersion` it was computed with. */
+    readonly version: number;
+
+    /** The files it was computed from, in the order they were hashed. */
+    readonly inputs: ReadonlyArray<FingerprintInput>;
+}
+
+/**
+ * Combines inputs into a fingerprint. Each input's label, path and hash are
+ * hashed, so renaming or moving a file changes the fingerprint as changing
+ * its contents does.
+ *
+ * @since 1.0.0
+ */
+export function combineFingerprint(Inputs: ReadonlyArray<FingerprintInput>, Version: number = FingerprintVersion): Fingerprint
+{
+    const Hash = createHash("sha256");
+    Hash.update(`agent-proc fingerprint\0${ Version }\0`);
+    for (const Input of Inputs)
+    {
+        Hash.update(`${ Input.label }\0${ Input.path }\0${ Input.sha256 }\0`);
+    }
+    return { fingerprint: Hash.digest("hex"), inputs: Inputs, version: Version };
+}
+
+/**
+ * The entries of a record, sorted by key.
+ */
+function SortedEntries<Value>(Record: { readonly [Key: string]: Value }): ReadonlyArray<readonly [ string, Value ]>
+{
+    return Object.entries(Record).sort(([ Left ], [ Right ]) => Left < Right ? -1 : Left > Right ? 1 : 0);
+}
+
+/**
+ * Computes a procedure's fingerprint from the config, the procedure file, the
+ * files of its documents and references, and the files that its step inputs
+ * name. A missing config, procedure, document or reference file is hashed as
+ * `"missing"`. A step input that is not an existing file is not a file input,
+ * and is left out.
  *
  * @since 1.0.0
  */
@@ -164,42 +257,46 @@ export const fingerprint = Effect.fn("State.fingerprint")(function* (Project: Pr
 {
     const Fs = yield* FileSystem.FileSystem;
     const PathService = yield* Path.Path;
-    const Hash = createHash("sha256");
-    const Hashed: Set<string> = new Set();
+    const Inputs: Array<FingerprintInput> = [];
+    const Seen: Set<string> = new Set();
 
-    /** Adds a file to the hash once, by its contents, or as missing. */
+    /** Adds a file once, by its contents, or as missing if it is required. */
     const AddFile = (Label: string, File: string, Required: boolean): Effect.Effect<void> => Effect.gen(function* ()
     {
         const Absolute: string = PathService.resolve(Loaded.directory, File);
-        if (Hashed.has(Absolute))
+        if (Seen.has(Absolute))
         {
             return;
         }
+        const Relative: string = PathService.relative(Project.root, Absolute).split(PathService.sep).join("/");
         const Info = yield* Fs.stat(Absolute).pipe(Effect.orElseSucceed(() => undefined));
         if (Info?.type !== "File")
         {
             if (Required)
             {
-                Hash.update(`${ Label }\0${ Absolute }\0missing\0`);
+                Seen.add(Absolute);
+                Inputs.push({ label: Label, path: Relative, sha256: MissingInput });
             }
             return;
         }
-        Hashed.add(Absolute);
-        const Contents: Uint8Array = yield* Fs.readFile(Absolute).pipe(Effect.orElseSucceed(() => new Uint8Array()));
-        Hash.update(`${ Label }\0${ Absolute }\0${ Contents.byteLength }\0`);
-        Hash.update(Contents);
+        Seen.add(Absolute);
+        const Sha256: string = yield* Fs.readFile(Absolute).pipe(
+            Effect.map(hashBytes),
+            Effect.orElseSucceed(() => MissingInput)
+        );
+        Inputs.push({ label: Label, path: Relative, sha256: Sha256 });
     });
 
     yield* AddFile("config", Project.configFile, true);
     yield* AddFile("procedure", Loaded.file, true);
-    for (const [ Name, Document ] of Object.entries(Loaded.procedure.inputs?.documents ?? {}).sort())
+    for (const [ Name, Document ] of SortedEntries(Loaded.procedure.inputs?.documents ?? {}))
     {
         if (Document._tag === "DocumentFile")
         {
             yield* AddFile(`document:${ Name }`, Document.path, true);
         }
     }
-    for (const [ Name, Reference ] of Object.entries(Loaded.procedure.inputs?.references ?? {}).sort())
+    for (const [ Name, Reference ] of SortedEntries(Loaded.procedure.inputs?.references ?? {}))
     {
         if (Reference._tag !== "ReferenceAsset")
         {
@@ -213,7 +310,7 @@ export const fingerprint = Effect.fn("State.fingerprint")(function* (Project: Pr
             yield* AddFile(`input:${ Placed.instance.id }`, Candidate, false);
         }
     }
-    return Hash.digest("hex");
+    return combineFingerprint(Inputs);
 });
 
 /**
@@ -225,7 +322,7 @@ export const freshness = Effect.fn("State.freshness")(function* (Project: Projec
 {
     const Fs = yield* FileSystem.FileSystem;
     const PathService = yield* Path.Path;
-    const Print: string = yield* fingerprint(Project, Loaded);
+    const Print: string = (yield* fingerprint(Project, Loaded)).fingerprint;
     const Recorded: ProcedureState | undefined = Current.procedures[Loaded.id];
     if (Recorded === undefined)
     {

@@ -19,16 +19,71 @@
   "activationEvents": [
     "workspaceContains:**/agent-proc.config.ts"
   ],
-  "contributes": {},
+  "contributes": {
+    "commands": [
+      {
+        "command": "agentProc.init",
+        "title": "Init",
+        "category": "AgentProc"
+      },
+      {
+        "command": "agentProc.newProcedure",
+        "title": "New Procedure",
+        "category": "AgentProc"
+      },
+      {
+        "command": "agentProc.build",
+        "title": "Build",
+        "category": "AgentProc"
+      },
+      {
+        "command": "agentProc.validate",
+        "title": "Validate All Procedures",
+        "category": "AgentProc"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "agentProc.newProcedure",
+          "when": "explorerResourceIsFolder",
+          "group": "agentProc"
+        },
+        {
+          "command": "agentProc.build",
+          "when": "resourceFilename =~ /\\.proc\\.ts$/",
+          "group": "agentProc"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AgentProc",
+      "properties": {
+        "agentProc.validate": {
+          "type": "boolean",
+          "default": true,
+          "description": "Validate procedure files when they are opened or saved, and every procedure when the config changes."
+        },
+        "agentProc.node": {
+          "type": "string",
+          "default": "node",
+          "description": "The node executable that runs the workspace's agent-proc CLI for validation."
+        }
+      }
+    }
+  },
   "scripts": {
-    "build": "tsc -b && esbuild ./Source/Extension.ts --bundle --platform=node --format=cjs --target=node22 --external:vscode --sourcemap --outfile=./Distribution/Extension.cjs"
+    "build": "tsc -b && esbuild ./Source/Extension.ts --bundle --platform=node --format=cjs --target=node22 --external:vscode --sourcemap --outfile=./Distribution/Extension.cjs",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "vitest run"
   },
   "dependencies": {
-    "effect": "^4.0.0-rc.117"
+    "@effect/platform-node": "^4.0.0-rc.117",
+    "effect": "^4.0.0-rc.117",
+    "typescript": "^6.0.3"
   },
   "devDependencies": {
     "@types/vscode": "~1.105.0",
-    "esbuild": "^0.28.2",
-    "typescript": "^6.0.3"
+    "esbuild": "^0.28.2"
   }
 }

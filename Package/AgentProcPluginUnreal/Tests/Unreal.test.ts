@@ -357,14 +357,14 @@ describe("the step and output types", () =>
         const Work: string = PathService.join(TestProject.root, ".agent-proc", "work", "Props", "Crate.proc.ts", "make");
         expect(PreludeValue(Code)).toEqual({
             arguments: { contents: { actors: ActorsJson, mesh: "mesh" }, count: 2 },
-            outputs: { actors: PathService.join(Work, "actors"), mesh: PathService.join(Work, "Crate.fbx") },
+            outputs: { actors: PathService.join(Work, "actors"), mesh: PathService.join(Loaded.directory, "Crate.fbx") },
             procedure: { directory: Loaded.directory, id: "Props/Crate.proc.ts", name: "Crate" },
             step: "make",
             workDirectory: Work
         });
         expect(Run.steps[0]!.outputs).toEqual({
             actors: PathService.join(Work, "actors"),
-            mesh: PathService.join(Work, "Crate.fbx"),
+            mesh: PathService.join(Loaded.directory, "Crate.fbx"),
             output: "LogPython: ran",
             result: "42"
         });
@@ -373,7 +373,7 @@ describe("the step and output types", () =>
             arguments: {
                 DestinationPath: "/Game/Props/SM_Crate",
                 ProcedureId: "Props/Crate.proc.ts",
-                SourceFile: PathService.join(Work, "Crate.fbx"),
+                SourceFile: PathService.join(Loaded.directory, "Crate.fbx"),
                 bReplaceExisting: false,
                 bSave: true
             },
@@ -391,7 +391,7 @@ describe("the step and output types", () =>
             [ "/Game/Props/SM_Crate.SM_Crate" ],
             [ "/Game/Maps/Main:PersistentLevel.Crate_1", "/Game/Maps/Main:PersistentLevel.Light_1" ]
         ]);
-        expect(yield* Fs.readFileString(PathService.join(Work, "Crate.fbx"))).toBe("mesh");
+        expect(yield* Fs.readFileString(PathService.join(Loaded.directory, "Crate.fbx"))).toBe("mesh");
     }).pipe(Effect.scoped, Effect.provide(Live)));
 
     it.effect("records each call as an intent in a dry run, and calls nothing", () => Effect.gen(function* ()
@@ -447,7 +447,7 @@ describe("the step and output types", () =>
         const Raised = yield* Effect.flip(runProcedure(TestProject, Loaded, { runId: "run" }));
         expect(Raised).toBeInstanceOf(OutputFailedError);
         expect(Raised.message).toContain("is not a valid file of actors");
-        expect(Editor.Calls.map((Received_) => Received_.call.tool)).toEqual([ "ExecutePython" ]);
+        expect(Editor.Calls.map((Item) => Item.call.tool)).toEqual([ "ExecutePython" ]);
     }).pipe(Effect.scoped, Effect.provide(Live)));
 
     it.effect("reports invalid inputs before running", () => Effect.gen(function* ()

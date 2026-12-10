@@ -160,14 +160,14 @@ function Components(Value: typeof Vector.Type): { readonly X: number; readonly Y
  */
 export function toWire(Placement: ActorPlacement): WirePlacement
 {
-    const Transform_ = Placement.transform;
-    const Rotated = Transform_?.rotation;
-    const Scale = Transform_?.scale;
+    const Given = Placement.transform;
+    const Rotated = Given?.rotation;
+    const Scale = Given?.scale;
     return {
         Label: Placement.label,
         ...Placement.asset === undefined ? {} : { Asset: Placement.asset },
         ...Placement.class === undefined ? {} : { Class: Placement.class },
-        Location: Transform_?.location === undefined ? { X: 0, Y: 0, Z: 0 } : Components(Transform_.location),
+        Location: Given?.location === undefined ? { X: 0, Y: 0, Z: 0 } : Components(Given.location),
         Rotation: Rotated === undefined
             ? { Pitch: 0, Roll: 0, Yaw: 0 }
             : Array.isArray(Rotated)

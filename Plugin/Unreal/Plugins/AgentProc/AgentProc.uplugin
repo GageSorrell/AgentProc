@@ -1,0 +1,42 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0.0-alpha.1",
+	"FriendlyName": "AgentProc",
+	"Description": "Builds assets and groups of actors from AgentProc procedures, exposes the AgentProc toolset to agents over the editor's MCP server, and shows the actor groups that procedures placed.",
+	"Category": "Editor",
+	"CreatedBy": "Gage Sorrell",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"CanContainContent": false,
+	"IsBetaVersion": true,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"EditorOnly": true,
+	"Modules": [
+		{
+			"Name": "AgentProcEditor",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit",
+			"TargetAllowList": [
+				"Editor"
+			]
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "ToolsetRegistry",
+			"Enabled": true
+		},
+		{
+			"Name": "ModelContextProtocol",
+			"Enabled": true
+		},
+		{
+			"Name": "PythonScriptPlugin",
+			"Enabled": true
+		}
+	]
+}

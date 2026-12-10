@@ -1,5 +1,5 @@
 /**
- * A config with two step types, used by the tests.
+ * A config with two step types and a verifier type, used by the tests.
  *
  * @module @sorrell/agent-proc/Tests/Fixture/Config
  *
@@ -10,7 +10,7 @@
  */
 
 import { Effect, Schema } from "effect";
-import { defineConfig, defineStep, StepOutput, Validate } from "../../Source/Index.ts";
+import { defineConfig, defineStep, defineVerifierType, StepOutput, Validate, VerifyOutcome } from "../../Source/Index.ts";
 
 /**
  * A step with required, optional, literal, array and struct inputs.
@@ -53,7 +53,29 @@ export const ScriptStep = defineStep({
 });
 
 /**
- * A config with only the `echo` and `script` step types, which the tests
- * validate procedures against.
+ * A verifier type with a baseline schema and a `validate`: it records a
+ * number, and its outputs are stale when the verifier asks for another.
  */
-export const TestConfig = defineConfig({ steps: [ EchoStep, ScriptStep ] });
+export const CountVerifier = defineVerifierType({
+    name: "count",
+    description: "Records a count, and is stale when the count it is given changes.",
+    inputs: Schema.Struct({
+        file: Schema.String,
+        count: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+        note: Schema.optionalKey(Schema.String)
+    }),
+    baseline: Schema.Struct({ count: Schema.Number }),
+    validate: (Verifier) => Effect.succeed(Verifier.file.endsWith(".bin")
+        ? [ { message: "count cannot read binary files.", path: [ "file" ] } ]
+        : []),
+    record: (Verifier) => Effect.succeed({ count: Verifier.count }),
+    check: (Verifier, Context) => Effect.succeed(Context.baseline?.count === Verifier.count
+        ? VerifyOutcome.upToDate
+        : VerifyOutcome.stale(`The count changed to ${ Verifier.count }.`))
+});
+
+/**
+ * A config with only the `echo` and `script` step types and the `count`
+ * verifier type, which the tests validate procedures against.
+ */
+export const TestConfig = defineConfig({ steps: [ EchoStep, ScriptStep ], verifiers: [ CountVerifier ] });

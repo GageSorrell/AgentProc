@@ -58,14 +58,27 @@ interface SetValues
 }
 
 /**
- * Sorts the `--set` values by their prefix.
+ * Sorts the `--set` values by their prefix: an output type's name, which
+ * may hold dots, or step, document, reference or mcp.
+ *
+ * @since 1.0.0
  */
-function SortSetValues(Set: { readonly [Key: string]: string }, Config: AnyConfig): Result.Result<SetValues, string>
+export function sortSetValues(Set: { readonly [Key: string]: string }, Config: AnyConfig): Result.Result<SetValues, string>
 {
     const Values: SetValues = { documents: new Map(), mcpServers: new Map(), outputs: new Map(), references: new Map(), step: new Map() };
     const OutputNames: ReadonlyArray<string> = Config.outputs.map((Type: AnyOutputTypeDefinition) => Type.name);
     for (const [ Key, Value ] of Object.entries(Set))
     {
+        /* Output type names may hold dots, such as unreal.actors, so the longest one that the key starts with wins. */
+        const OutputType: string | undefined = OutputNames
+            .filter((Type: string) => Key.startsWith(`${ Type }.`) && Key.length > Type.length + 1)
+            .sort((Left: string, Right: string) => Right.length - Left.length)[0];
+        if (OutputType !== undefined)
+        {
+            const Property: string = Key.slice(OutputType.length + 1);
+            Values.outputs.set(OutputType, (Values.outputs.get(OutputType) ?? new Map()).set(Property, Value));
+            continue;
+        }
         const Dot: number = Key.indexOf(".");
         const Prefix: string = Dot < 0 ? Key : Key.slice(0, Dot);
         const Rest: string = Dot < 0 ? "" : Key.slice(Dot + 1);
@@ -89,12 +102,8 @@ function SortSetValues(Set: { readonly [Key: string]: string }, Config: AnyConfi
                 Values.mcpServers.set(Rest, Value);
                 break;
             default:
-                if (!OutputNames.includes(Prefix))
-                {
-                    return Result.fail(`--set ${ Key }: "${ Prefix }" is not step, document, reference, mcp, or an output type. `
-                        + `The output types are ${ OutputNames.join(", ") }.`);
-                }
-                Values.outputs.set(Prefix, (Values.outputs.get(Prefix) ?? new Map()).set(Rest, Value));
+                return Result.fail(`--set ${ Key }: "${ Prefix }" is not step, document, reference, mcp, or an output type. `
+                    + `The output types are ${ OutputNames.join(", ") }.`);
         }
     }
     return Result.succeed(Values);
@@ -350,7 +359,7 @@ const RunNew = Effect.fn("New.RunNew")(function* (Options: NewOptions)
     const Workspace: Project = yield* findProject(Cwd);
     const Config: AnyConfig = Workspace.config;
     const Interactive: boolean = !Options.yes && (yield* Ui.isInteractive);
-    const Given: SetValues = yield* Effect.fromResult(SortSetValues(Options.set, Config)).pipe(Effect.mapError((Reason) => new Error(Reason)));
+    const Given: SetValues = yield* Effect.fromResult(sortSetValues(Options.set, Config)).pipe(Effect.mapError((Reason) => new Error(Reason)));
 
     /* Plugins that are installed, but not in the config. */
     const ConfigText: string = yield* Fs.readFileString(Workspace.configFile).pipe(Effect.orElseSucceed(() => ""));

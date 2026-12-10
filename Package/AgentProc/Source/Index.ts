@@ -164,4 +164,26 @@ export {
     type TextOutputSpec
 } from "./Step/StepOutput.ts";
 export * as Validate from "./Step/Validate.ts";
+export * as Hash from "./Utility/Hash.ts";
+export {
+    CoreVerifiers,
+    DefaultsType,
+    defineVerifierType,
+    isVerifierTypeDefinition,
+    isVerifyDefaults,
+    Verify,
+    VerifierError,
+    VerifierInstanceSchema,
+    VerifyOutcome,
+    type AnyVerifierTypeDefinition,
+    type CheckContext,
+    type Json,
+    type RecordContext,
+    type RecordedOutput,
+    type VerifierInstance,
+    type VerifierInstanceOf,
+    type VerifierTypeDefinition,
+    type VerifierTypeOptions,
+    type VerifyDefaults
+} from "./Verify/Verifier.ts";
 export { Version } from "./Version.ts";

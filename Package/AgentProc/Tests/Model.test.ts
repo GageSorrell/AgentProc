@@ -16,6 +16,7 @@ import { Effect, FileSystem, Layer, Path, Result, Schema } from "effect";
 import {
     AssetProcedure,
     CoreOutputs,
+    CoreVerifiers,
     DefaultProcedureGlobs,
     ExecutionMode,
     defineConfig,
@@ -32,9 +33,14 @@ import {
     resolveOutputs,
     StepOutput,
     Strategy,
+    isVerifierTypeDefinition,
+    isVerifyDefaults,
+    Verify,
+    VerifierError,
+    VerifyOutcome,
     type StepInstance
 } from "../Source/Index.ts";
-import { EchoStep, ScriptStep, TestConfig } from "./Fixture/Config.ts";
+import { CountVerifier, EchoStep, ScriptStep, TestConfig } from "./Fixture/Config.ts";
 
 describe("defineStep", () =>
 {
@@ -158,8 +164,67 @@ describe("defineConfig", () =>
         expect(TestConfig.outputs).toBe(CoreOutputs);
         expect(TestConfig.procedures).toBe(DefaultProcedureGlobs);
         expect(TestConfig.agents).toBeUndefined();
+        expect(TestConfig.verifiers).toEqual([ CountVerifier ]);
+        expect(defineConfig({ steps: [] }).verifiers).toBe(CoreVerifiers);
         expect(defineConfig({ steps: [], outputs: [], procedures: [ "Procs/**/*.proc.ts" ] }).procedures)
             .toEqual([ "Procs/**/*.proc.ts" ]);
+    });
+});
+
+describe("defineVerifierType", () =>
+{
+    const Live = Layer.mergeAll(NodeServices.layer, ExecutionMode.live);
+
+    it("tags the verifier type and keeps its definition", () =>
+    {
+        expect(isVerifierTypeDefinition(CountVerifier)).toBe(true);
+        expect(isVerifierTypeDefinition(EchoStep)).toBe(false);
+        expect(CountVerifier.name).toBe("count");
+        expect(CountVerifier.record).toBeTypeOf("function");
+    });
+
+    it("records a baseline and checks against it", () => Effect.runPromise(Effect.gen(function* ()
+    {
+        const Procedure = { directory: "/p", documents: {}, file: "/p/A.proc.ts", id: "A.proc.ts", mcpServers: {}, name: "A", references: {} };
+        const Run = { assets: [], files: [], fingerprint: "f", id: "r" };
+        const Baseline = yield* CountVerifier.record!(
+            { count: 3, file: "a.txt" },
+            { procedure: Procedure, project: { root: "/p" }, run: { ...Run, outputs: [] } }
+        ).pipe(Effect.provide(Live));
+        expect(Baseline).toEqual({ count: 3 });
+        const Check = (Count: number) => CountVerifier.check(
+            { count: Count, file: "a.txt" },
+            { baseline: Baseline, procedure: Procedure, project: { root: "/p" }, run: { ...Run, builtAt: "2026-12-09T00:00:00.000Z" } }
+        ).pipe(Effect.provide(Live));
+        expect(yield* Check(3)).toEqual(VerifyOutcome.upToDate);
+        expect(yield* Check(4)).toEqual({ reason: "The count changed to 4.", status: "stale" });
+    })));
+
+    it("says which verifier could not decide, and why", () =>
+    {
+        expect(new VerifierError({ reason: "The editor is not running.", type: "unreal.actor-hashes" }).message)
+            .toBe("The \"unreal.actor-hashes\" verifier could not decide: The editor is not running.");
+    });
+
+    it("marks the default verifiers with Verify.defaults()", () =>
+    {
+        expect(Verify.defaults()).toEqual({ type: "defaults" });
+        expect(isVerifyDefaults(Verify.defaults())).toBe(true);
+        expect(isVerifyDefaults({ type: "count" })).toBe(false);
+        expect(CoreVerifiers).toEqual([]);
+    });
+
+    it("lets the procedure schema hold verifiers of any type, including functions", () =>
+    {
+        const Decode = Schema.decodeUnknownResult(ProcedureSchema);
+        const Check = (): boolean => true;
+        expect(Result.isSuccess(Decode({
+            name: "A",
+            strategy: [],
+            verify: [ Verify.defaults(), { type: "count", file: "a.txt", count: 1 }, { type: "function", check: Check } ]
+        }))).toBe(true);
+        expect(Result.isFailure(Decode({ name: "A", strategy: [], verify: [ { file: "a.txt" } ] }))).toBe(true);
+        expect(Result.isFailure(Decode({ name: "A", strategy: [], verify: [ { type: "" } ] }))).toBe(true);
     });
 });
 

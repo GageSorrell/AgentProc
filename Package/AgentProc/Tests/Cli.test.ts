@@ -11,29 +11,29 @@
  * @license   MIT
  */
 
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, FileSystem, Path, Result, Stream } from "effect";
+import { Effect, FileSystem, Path, Result, Schema, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { fieldKind, fields, parseValue, type Field } from "../Source/Command/Fields.ts";
+import { sortSetValues } from "../Source/Command/New.ts";
 import { defaultExportName, detectPlugins } from "../Source/Command/Plugins.ts";
 import { parseMcpServer, referenceForPath, renderConfig, renderProcedure } from "../Source/Command/Scaffold.ts";
-import { loadProcedure, PythonStep, PromptStep, type Project } from "../Source/Index.ts";
+import { CoreOutputs, defineConfig, defineOutputType, loadProcedure, PythonStep, PromptStep, type Project } from "../Source/Index.ts";
 import { detectOutputMode, InvalidOutputModeError } from "../Source/Utility/OutputMode.ts";
 import { TestConfig } from "./Fixture/Config.ts";
 
 const Live = NodeServices.layer;
 
 /** The URL of the package's source, which test projects import in place of `@sorrell/agent-proc`. */
-const SourceUrl: string = pathToFileURL(resolve(import.meta.dirname, "..", "Source", "Index.ts")).href;
+const SourceUrl: string = new URL("../Source/Index.ts", import.meta.url).href;
 
 /** The URL of tsx's loader, which runs the CLI from its source. */
 const TsxUrl: string = import.meta.resolve("tsx");
 
 /** The CLI's entrypoint. */
-const BinPath: string = resolve(import.meta.dirname, "..", "Source", "Bin.ts");
+const BinPath: string = fileURLToPath(new URL("../Source/Bin.ts", import.meta.url));
 
 /** An input of a schema, by name. */
 function FieldOf(Inputs: Parameters<typeof fields>[0], Name: string): Field
@@ -74,6 +74,33 @@ describe("Fields", () =>
         expect(fieldKind(FieldOf(TestConfig.steps[0].inputs, "count").schema.ast)._tag).toBe("Number");
         expect(fields(PythonStep.inputs).every((Input: Field) => Input.optional)).toBe(true);
         expect(FieldOf(PromptStep.inputs, "prompt")).toMatchObject({ description: "What the agent should do.", optional: false });
+    });
+
+    it("sorts --set keys by output types whose names hold dots, and by prefix", () =>
+    {
+        const Dotted = (Name: string) => defineOutputType({
+            name: Name,
+            description: Name,
+            inputs: Schema.Struct({ level: Schema.String }),
+            handle: () => Effect.succeed({ assets: [], files: [] })
+        });
+        const Config = defineConfig({ outputs: [ ...CoreOutputs, Dotted("unreal"), Dotted("unreal.actors") ], steps: TestConfig.steps });
+        const Sorted = Result.getOrThrow(sortSetValues({
+            "document.design": "./Design.md",
+            "file.path": "./Out.txt",
+            "step.script": "./Make.py",
+            "unreal.actors.level": "/Game/Maps/Main",
+            "unreal.level": "/Game/Maps/Other"
+        }, Config));
+        expect([ ...Sorted.outputs.entries() ].map(([ Type, Values ]) => [ Type, Object.fromEntries(Values) ])).toEqual([
+            [ "file", { path: "./Out.txt" } ],
+            [ "unreal.actors", { level: "/Game/Maps/Main" } ],
+            [ "unreal", { level: "/Game/Maps/Other" } ]
+        ]);
+        expect(Object.fromEntries(Sorted.step)).toEqual({ script: "./Make.py" });
+        expect(Object.fromEntries(Sorted.documents)).toEqual({ design: "./Design.md" });
+        expect(Result.isFailure(sortSetValues({ "unreal.": "x" }, Config))).toBe(true);
+        expect(Result.isFailure(sortSetValues({ "nope.level": "x" }, Config))).toBe(true);
     });
 
     it("decodes --set values as text, comma-separated lists, or JSON, with the schema's checks", () =>

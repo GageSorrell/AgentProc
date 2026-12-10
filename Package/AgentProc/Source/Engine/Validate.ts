@@ -13,6 +13,9 @@
  * - each step's and output type's own `validate`, for inputs without refs
  * - placements of outputs that are not files
  * - refs, which must name an output that an earlier step declares
+ * - verifiers: unknown verifier types, their properties, which cannot hold
+ *   refs, their verifier type's own `validate`, and `Verify.defaults()` listed
+ *   more than once
  * - documents and references, whose files must exist
  *
  * @module @sorrell/agent-proc/Engine/Validate
@@ -33,6 +36,7 @@ import type { ValidationContext } from "../Step/StepContext.ts";
 import { resolveOutputs, type AnyStepDefinition, type StepInputs, type StepIssue } from "../Step/StepDefinition.ts";
 import { isPathOutput, type StepOutputs } from "../Step/StepOutput.ts";
 import { runDeferredChecks } from "../Step/Validate.ts";
+import { DefaultsType, isVerifyDefaults, type AnyVerifierTypeDefinition } from "../Verify/Verifier.ts";
 import { loadProcedure } from "./Load.ts";
 import { asCodec, procedureContext, type LoadedProcedure, type Project } from "./Project.ts";
 
@@ -49,13 +53,14 @@ export const IssueSource = Schema.Literals([
     "step",
     "ref",
     "output",
+    "verifier",
     "procedure-input"
 ]);
 
 /**
  * Where an issue was found: loading a file, the config, a procedure's
  * structure, a property's schema, a step's or output type's `validate`, a ref,
- * an output, or a document or reference.
+ * an output, a verifier, or a document or reference.
  *
  * @since 1.0.0
  */
@@ -482,6 +487,73 @@ export const validateProcedure = Effect.fn("Engine.validateProcedure")(function*
         }
     }
 
+    /* The verifiers, which run outside the step graph, so their properties cannot hold refs. */
+    const VerifierTypes: ReadonlyMap<string, AnyVerifierTypeDefinition> =
+        new Map((Project.config.verifiers ?? []).map((Type) => [ Type.name, Type ]));
+    const Verifiers: unknown = IsRecord(Procedure) ? Procedure["verify"] : undefined;
+    if (Array.isArray(Verifiers))
+    {
+        let DefaultsAt: number | undefined = undefined;
+        for (const [ Index, Verifier ] of Verifiers.entries())
+        {
+            if (!IsRecord(Verifier) || typeof Verifier["type"] !== "string")
+            {
+                continue;
+            }
+            if (isVerifyDefaults(Verifier))
+            {
+                if (DefaultsAt === undefined)
+                {
+                    DefaultsAt = Index;
+                }
+                else
+                {
+                    Add(
+                        [ "verify", Index ],
+                        `Verify.defaults() is already listed, at ${ JSON.stringify([ "verify", DefaultsAt ]) }. List it once.`,
+                        "structure"
+                    );
+                }
+                continue;
+            }
+            const Type: AnyVerifierTypeDefinition | undefined = VerifierTypes.get(Verifier["type"]);
+            if (Type === undefined)
+            {
+                Add(
+                    [ "verify", Index, "type" ],
+                    `There is no verifier type "${ Verifier["type"] }". The config has ${ ListNames(VerifierTypes.keys()) }.`,
+                    "structure"
+                );
+                continue;
+            }
+            const { type: _, ...Properties } = Verifier;
+            for (const Occurrence of Ref.collect(Properties, [ "verify", Index ]))
+            {
+                Add(
+                    Occurrence.path,
+                    `${ Occurrence.segment.raw }: Verifiers run outside the procedure's steps, so their properties cannot hold refs.`,
+                    "ref"
+                );
+            }
+            const Checked = yield* validateProperties(Type.inputs, Properties, `Verifier type "${ Type.name }"`, Loaded.directory);
+            for (const Issue of Checked.issues)
+            {
+                Add([ "verify", Index, ...Issue.path ], Issue.message, "verifier", Issue.severity);
+            }
+            if (Checked.decoded !== undefined && Type.validate !== undefined)
+            {
+                const VerifierIssues: ReadonlyArray<StepIssue> = yield* Type.validate(
+                    Checked.decoded,
+                    { ...Context, step: { id: "verify", name: Type.name } }
+                ).pipe(Effect.provide(LiveMode));
+                for (const Issue of VerifierIssues)
+                {
+                    Add([ "verify", Index, ...Issue.path ], Issue.message, "verifier", Issue.severity);
+                }
+            }
+        }
+    }
+
     /* Documents and references, whose files must exist. */
     const Exists = (File: string): Effect.Effect<boolean> =>
         Fs.stat(PathService.resolve(Loaded.directory, File)).pipe(
@@ -515,34 +587,50 @@ export const validateProcedure = Effect.fn("Engine.validateProcedure")(function*
 });
 
 /**
- * Validates the config: step types and output types must have unique names.
+ * What each kind of type in the config is called in messages.
+ */
+const KindNames = { outputs: "output type", steps: "step type", verifiers: "verifier type" } as const;
+
+/**
+ * Validates the config: step types, output types and verifier types must have
+ * unique names, and no verifier type may be named `defaults`, which stands for
+ * the default verifiers.
  *
  * @since 1.0.0
  */
 export function validateConfig(Project: Project): ReadonlyArray<ValidationIssue>
 {
     const Issues: Array<ValidationIssue> = [];
-    const Check = (Kind: "steps" | "outputs", Names: ReadonlyArray<string>): void =>
+    const Issue = (Location: IssuePath, Message: string): void =>
+    {
+        Issues.push({ file: Project.configFile, message: Message, path: Location, severity: "error", source: "config" });
+    };
+    const Check = (Kind: keyof typeof KindNames, Names: ReadonlyArray<string>): void =>
     {
         const Seen: Set<string> = new Set();
         for (const [ Index, Name ] of Names.entries())
         {
             if (Seen.has(Name))
             {
-                Issues.push({
-                    file: Project.configFile,
-                    message: `Another ${ Kind === "steps" ? "step type" : "output type" } is named "${ Name }". `
-                        + "Names must be unique.",
-                    path: [ Kind, Index, "name" ],
-                    severity: "error",
-                    source: "config"
-                });
+                Issue([ Kind, Index, "name" ], `Another ${ KindNames[Kind] } is named "${ Name }". Names must be unique.`);
             }
             Seen.add(Name);
         }
     };
+    const VerifierNames: ReadonlyArray<string> = (Project.config.verifiers ?? []).map((Type) => Type.name);
     Check("steps", Project.config.steps.map((Step) => Step.name));
     Check("outputs", Project.config.outputs.map((Type) => Type.name));
+    Check("verifiers", VerifierNames);
+    for (const [ Index, Name ] of VerifierNames.entries())
+    {
+        if (Name === DefaultsType)
+        {
+            Issue(
+                [ "verifiers", Index, "name" ],
+                `A verifier type cannot be named "${ DefaultsType }", which stands for the default verifiers in a procedure's verify.`
+            );
+        }
+    }
     return Issues;
 }
 

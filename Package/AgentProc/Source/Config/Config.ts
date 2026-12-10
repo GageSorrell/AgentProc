@@ -1,7 +1,7 @@
 /**
- * `agent-proc.config.ts`, which declares every step type and output type that
- * procedures may use, the agent runtimes of prompt steps, and where procedure
- * files are.
+ * `agent-proc.config.ts`, which declares every step type, output type and
+ * verifier type that procedures may use, the agent runtimes of prompt steps,
+ * and where procedure files are.
  *
  * Procedures are typed by the config once `Register` is augmented, which
  * `agent-proc init` does in `agent-proc-env.d.ts`:
@@ -29,6 +29,7 @@
 import type { Agents } from "../Agent/AgentRuntime.ts";
 import { CoreOutputs, type AnyOutputTypeDefinition } from "../Procedure/Output.ts";
 import type { AnyStepDefinition } from "../Step/StepDefinition.ts";
+import { CoreVerifiers, type AnyVerifierTypeDefinition } from "../Verify/Verifier.ts";
 
 /**
  * The globs of procedure files when a config does not give them.
@@ -45,13 +46,16 @@ export const DefaultProcedureGlobs: ReadonlyArray<string> = [ "**/*.proc.ts" ];
 export interface ConfigOptions<
     Steps extends ReadonlyArray<AnyStepDefinition>,
     Outputs extends ReadonlyArray<AnyOutputTypeDefinition>,
-    AgentsType extends Agents | undefined
+    AgentsType extends Agents | undefined,
+    Verifiers extends ReadonlyArray<AnyVerifierTypeDefinition> = typeof CoreVerifiers
 >
 {
     /** The step types, such as `...CoreSteps` and those of plugins. */
     readonly steps: Steps;
     /** The output types, `CoreOutputs` by default. */
     readonly outputs?: Outputs;
+    /** The verifier types, `CoreVerifiers` by default. */
+    readonly verifiers?: Verifiers;
     /** The agent runtimes of prompt steps, by name. */
     readonly agents?: AgentsType;
     /** Globs of procedure files, relative to the config, `**\/*.proc.ts` by default. */
@@ -66,12 +70,14 @@ export interface ConfigOptions<
 export interface Config<
     Steps extends ReadonlyArray<AnyStepDefinition> = ReadonlyArray<AnyStepDefinition>,
     Outputs extends ReadonlyArray<AnyOutputTypeDefinition> = ReadonlyArray<AnyOutputTypeDefinition>,
-    AgentsType extends Agents | undefined = Agents | undefined
+    AgentsType extends Agents | undefined = Agents | undefined,
+    Verifiers extends ReadonlyArray<AnyVerifierTypeDefinition> = ReadonlyArray<AnyVerifierTypeDefinition>
 >
 {
     readonly _tag: "AgentProcConfig";
     readonly steps: Steps;
     readonly outputs: Outputs;
+    readonly verifiers: Verifiers;
     readonly agents: AgentsType;
     readonly procedures: ReadonlyArray<string>;
 }
@@ -92,13 +98,15 @@ export type AnyConfig = Config;
 export function defineConfig<
     const Steps extends ReadonlyArray<AnyStepDefinition>,
     const Outputs extends ReadonlyArray<AnyOutputTypeDefinition> = typeof CoreOutputs,
-    const AgentsType extends Agents | undefined = undefined
->(Options: ConfigOptions<Steps, Outputs, AgentsType>): Config<Steps, Outputs, AgentsType>
+    const AgentsType extends Agents | undefined = undefined,
+    const Verifiers extends ReadonlyArray<AnyVerifierTypeDefinition> = typeof CoreVerifiers
+>(Options: ConfigOptions<Steps, Outputs, AgentsType, Verifiers>): Config<Steps, Outputs, AgentsType, Verifiers>
 {
     return {
         _tag: "AgentProcConfig",
         steps: Options.steps,
         outputs: (Options.outputs ?? CoreOutputs) as Outputs,
+        verifiers: (Options.verifiers ?? CoreVerifiers) as Verifiers,
         agents: Options.agents as AgentsType,
         procedures: Options.procedures ?? DefaultProcedureGlobs
     };

@@ -1,11 +1,13 @@
 /**
  * Asset procedures, which `.proc.ts` files export by default: a name, inputs,
- * an execution strategy of step instances, and outputs.
+ * an execution strategy of step instances, outputs, and the verifiers that
+ * decide whether those outputs are still what its last run made.
  *
- * Once `Register` names the project's config, a procedure's step instances and
- * outputs are narrowed to the config's step and output types: an unknown
- * `step` or `type`, and inputs of the wrong type, are type errors. Any input
- * property accepts a `RefToken` in place of its value.
+ * Once `Register` names the project's config, a procedure's step instances,
+ * outputs and verifiers are narrowed to the config's step, output and verifier
+ * types: an unknown `step` or `type`, and inputs of the wrong type, are type
+ * errors. Any input property of a step instance or output accepts a
+ * `RefToken` in place of its value.
  *
  * @module @sorrell/agent-proc/Procedure/AssetProcedure
  *
@@ -23,6 +25,12 @@ import { ProcedureInputsSchema, type ProcedureInputs } from "./Inputs.ts";
 import type { OutputInstance, OutputInstanceOf } from "./Output.ts";
 import type { WithRefProperties } from "./Ref.ts";
 import { StrategySchema, type StepInstance, type Strategy } from "./Strategy.ts";
+import {
+    VerifierInstanceSchema,
+    type VerifierInstance,
+    type VerifierInstanceOf,
+    type VerifyDefaults
+} from "../Verify/Verifier.ts";
 
 /**
  * Where a step instance writes its file outputs, by output name.
@@ -48,11 +56,12 @@ export type StepInstanceOf<Step extends AnyStepDefinition> = Step extends unknow
     : never;
 
 /**
- * A procedure whose step instances and outputs are of the given types.
+ * A procedure whose step instances, outputs and verifiers are of the given
+ * types.
  *
  * @since 1.0.0
  */
-export interface ProcedureDefinitionOf<Instance, Output>
+export interface ProcedureDefinitionOf<Instance, Output, Verifier = VerifierInstance>
 {
     /** The procedure's name, shown in lists and given to agents. */
     readonly name: string;
@@ -67,6 +76,14 @@ export interface ProcedureDefinitionOf<Instance, Output>
     readonly strategy: Strategy<Instance>;
     /** What to do with what the steps made. */
     readonly outputs?: ReadonlyArray<Output>;
+
+    /**
+     * How to decide whether the outputs are still what the last run made, in
+     * the order they are checked. Without it, the default verifiers are used:
+     * those that the output types map the outputs to, and hashes of the files
+     * of the other outputs. `Verify.defaults()` adds them to a list.
+     */
+    readonly verify?: ReadonlyArray<Verifier>;
 }
 
 /**
@@ -78,16 +95,17 @@ export interface ProcedureDefinitionOf<Instance, Output>
 export type ProcedureDefinition<ConfigType = RegisteredConfig> = ConfigType extends AnyConfig
     ? ProcedureDefinitionOf<
         StepInstanceOf<ConfigType["steps"][number]>,
-        OutputInstanceOf<ConfigType["outputs"][number]>
+        OutputInstanceOf<ConfigType["outputs"][number]>,
+        VerifierInstanceOf<ConfigType["verifiers"][number]> | VerifyDefaults
     >
-    : ProcedureDefinitionOf<StepInstance, OutputInstance>;
+    : ProcedureDefinitionOf<StepInstance, OutputInstance, VerifierInstance>;
 
 /**
  * A procedure, as a `.proc.ts` file exports it by default.
  *
  * @since 1.0.0
  */
-export interface AssetProcedure extends ProcedureDefinitionOf<StepInstance, OutputInstance>
+export interface AssetProcedure extends ProcedureDefinitionOf<StepInstance, OutputInstance, VerifierInstance>
 {
     readonly _tag: "AssetProcedure";
 }
@@ -99,7 +117,7 @@ export interface AssetProcedure extends ProcedureDefinitionOf<StepInstance, Outp
  */
 export function AssetProcedure(Definition: ProcedureDefinition): AssetProcedure
 {
-    return { _tag: "AssetProcedure", ...(Definition as ProcedureDefinitionOf<StepInstance, OutputInstance>) };
+    return { _tag: "AssetProcedure", ...(Definition as ProcedureDefinitionOf<StepInstance, OutputInstance, VerifierInstance>) };
 }
 
 /**
@@ -133,6 +151,7 @@ export const ProcedureSchema = Schema.Struct({
     description: Schema.optionalKey(Schema.String),
     inputs: Schema.optionalKey(ProcedureInputsSchema),
     strategy: StrategySchema,
-    outputs: Schema.optionalKey(Schema.Array(OutputInstanceSchema))
+    outputs: Schema.optionalKey(Schema.Array(OutputInstanceSchema)),
+    verify: Schema.optionalKey(Schema.Array(VerifierInstanceSchema))
 });
 

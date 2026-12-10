@@ -15,3 +15,4 @@ DerivedDataCache/
 # The same, for plugins developed in this project.
 Plugins/*/Binaries/
 Plugins/*/Intermediate/
+.agent-proc/

@@ -29,6 +29,10 @@
 		{
 			"Name": "PythonScriptPlugin",
 			"Enabled": true
+		},
+		{
+			"Name": "AgentProc",
+			"Enabled": true
 		}
 	]
 }

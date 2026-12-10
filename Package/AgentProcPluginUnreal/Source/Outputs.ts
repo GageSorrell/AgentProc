@@ -83,7 +83,7 @@ function Returned<S extends Schema.Codec<unknown, unknown>>(
  *
  * @since 1.0.0
  */
-export function makeAssetOutput(Connection_: Connection)
+export function makeAssetOutput(Link: Connection)
 {
     return defineOutputType({
         name: "unreal.asset",
@@ -106,7 +106,7 @@ export function makeAssetOutput(Connection_: Connection)
                 {
                     return yield* Fail(`The file to import, ${ Source }, does not exist.`);
                 }
-                const Value: unknown = yield* Connection_.call({
+                const Value: unknown = yield* Link.call({
                     arguments: {
                         DestinationPath: Output.destination,
                         ProcedureId: Context.procedure.id,
@@ -118,13 +118,13 @@ export function makeAssetOutput(Connection_: Connection)
                     step: "outputs",
                     timeout: ImportTimeout,
                     tool: "ImportAsset"
-                }).pipe(Effect.mapError((Error_) => Fail(Error_.message)));
+                }).pipe(Effect.mapError((Raised) => Fail(Raised.message)));
                 if (Mode.dryRun)
                 {
                     return { assets: [ Output.destination ], files: [] };
                 }
-                const Result_ = yield* Returned("unreal.asset", "ImportAsset", Imported, Value);
-                return { assets: Result_.assets, files: [] };
+                const Answer = yield* Returned("unreal.asset", "ImportAsset", Imported, Value);
+                return { assets: Answer.assets, files: [] };
             }),
         scaffold: {
             inputs: {
@@ -139,7 +139,7 @@ export function makeAssetOutput(Connection_: Connection)
  *
  * @since 1.0.0
  */
-export function makeActorsOutput(Connection_: Connection)
+export function makeActorsOutput(Link: Connection)
 {
     return defineOutputType({
         name: "unreal.actors",
@@ -177,7 +177,7 @@ export function makeActorsOutput(Connection_: Connection)
                     Actors = Decoded.success;
                 }
 
-                const Value: unknown = yield* Connection_.call({
+                const Value: unknown = yield* Link.call({
                     arguments: {
                         ActorsJson: Actors === undefined ? `(read from ${ Source } when the procedure runs)` : JSON.stringify(Actors.map(toWire)),
                         Group: Output.group,
@@ -190,13 +190,13 @@ export function makeActorsOutput(Connection_: Connection)
                     step: "outputs",
                     timeout: PlaceTimeout,
                     tool: "PlaceActors"
-                }).pipe(Effect.mapError((Error_) => Fail(Error_.message)));
+                }).pipe(Effect.mapError((Raised) => Fail(Raised.message)));
                 if (Mode.dryRun)
                 {
                     return { assets: [ Output.level ], files: [] };
                 }
-                const Result_ = yield* Returned("unreal.actors", "PlaceActors", Placed, Value);
-                return { assets: Result_.actors, files: [] };
+                const Answer = yield* Returned("unreal.actors", "PlaceActors", Placed, Value);
+                return { assets: Answer.actors, files: [] };
             }),
         scaffold: {
             inputs: {

@@ -19,12 +19,14 @@ import {
     PromptStep,
     PythonStep,
     Ref,
+    Verify,
+    type CheckContext,
     type ProcedureDefinition,
     type RefToken,
     type RegisteredConfig,
     type StepInstanceOf
 } from "../Source/Index.ts";
-import type { EchoStep, ScriptStep, TestConfig } from "./Fixture/Config.ts";
+import type { CountVerifier, EchoStep, ScriptStep, TestConfig } from "./Fixture/Config.ts";
 
 declare module "../Source/Index.ts"
 {
@@ -142,6 +144,43 @@ describe("AssetProcedure with a registered config", () =>
         });
     });
 
+    test("accepts the configured verifiers and Verify.defaults()", () =>
+    {
+        AssetProcedure({
+            name: "Crate",
+            strategy: [],
+            verify: [ Verify.defaults(), { type: "count", file: "a.txt", count: 2 }, { type: "count", file: "b.txt", count: 0, note: "n" } ]
+        });
+    });
+
+    test("rejects unknown verifier types and wrong verifier properties", () =>
+    {
+        AssetProcedure({
+            name: "Bad",
+            strategy: [],
+            // @ts-expect-error -- "nope" is not a configured verifier type.
+            verify: [ { type: "nope" } ]
+        });
+        AssetProcedure({
+            name: "Bad",
+            strategy: [],
+            // @ts-expect-error -- `file` is a string.
+            verify: [ { type: "count", file: 1, count: 2 } ]
+        });
+        AssetProcedure({
+            name: "Bad",
+            strategy: [],
+            // @ts-expect-error -- `count` is required.
+            verify: [ { type: "count", file: "a.txt" } ]
+        });
+    });
+
+    test("types a verifier type's baseline from its schema", () =>
+    {
+        expectTypeOf<Parameters<typeof CountVerifier.check>[1]>().toEqualTypeOf<CheckContext<{ readonly count: number }>>();
+        expectTypeOf<Parameters<typeof CountVerifier.check>[1]["baseline"]>().toEqualTypeOf<{ readonly count: number } | undefined>();
+    });
+
     test("allows one level of nesting in the strategy", () =>
     {
         AssetProcedure({
@@ -162,6 +201,7 @@ describe("ProcedureDefinition without a config", () =>
             name: "Loose";
             strategy: [ { id: "x"; step: "anything"; inputs: { whatever: 1 } } ];
             outputs: [ { type: "unreal.asset"; destination: "/Game/A" } ];
+            verify: [ { type: "unreal.actor-hashes"; level: "/Game/Maps/Main" }, { type: "defaults" } ];
         }>().toExtend<ProcedureDefinition<undefined>>();
     });
 });

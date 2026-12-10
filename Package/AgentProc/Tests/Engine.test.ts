@@ -32,13 +32,14 @@ import {
     StepOutput,
     validateConfig,
     validateProcedure,
+    Verify,
     type AnyConfig,
     type AssetProcedure,
     type LoadedProcedure,
     type Project,
     type ValidationIssue
 } from "../Source/Index.ts";
-import { EchoStep, ScriptStep } from "./Fixture/Config.ts";
+import { CountVerifier, EchoStep, ScriptStep } from "./Fixture/Config.ts";
 
 /**
  * Sleeps for `delay` milliseconds, then returns its ID, or fails if told to.
@@ -338,6 +339,145 @@ describe("validateProcedure: inputs", () =>
         });
         expect(Found).toHaveLength(1);
         expect(Found[0]).toMatchObject({ severity: "error", source: "config" });
+    });
+});
+
+describe("validateProcedure: verifiers", () =>
+{
+    const VerifyConfig: AnyConfig = defineConfig({ steps: [ EchoStep ], verifiers: [ CountVerifier ] });
+
+    it.effect("checks verifier types, properties, refs, validate, and Verify.defaults()", () => Effect.gen(function* ()
+    {
+        const TestProject: Project = { ...(yield* MakeProject()), config: VerifyConfig };
+        const Loaded = yield* MakeProcedure(TestProject, {
+            strategy: [ { id: "a", step: "echo", inputs: { message: "hi" } } ],
+            verify: [
+                Verify.defaults(),
+                { type: "count", file: "a.txt", count: 2 },
+                { type: "nope" },
+                { type: "count", file: 1, count: -1, extra: true },
+                { type: "count", file: Ref.output("a", "log"), count: 1 },
+                { type: "count", file: "a.bin", count: 1 },
+                Verify.defaults()
+            ]
+        });
+        const Found = yield* validateProcedure(TestProject, Loaded);
+        expect(At(Found, "verify", 0)).toBeUndefined();
+        expect(Found.filter((Issue) => Issue.path[1] === 1)).toEqual([]);
+        expect(At(Found, "verify", 2, "type")).toMatchObject({ source: "structure" });
+        expect(At(Found, "verify", 2, "type")?.message).toBe("There is no verifier type \"nope\". The config has \"count\".");
+        expect(At(Found, "verify", 3, "file")).toMatchObject({ severity: "error", source: "verifier" });
+        expect(At(Found, "verify", 3, "count")).toMatchObject({ source: "verifier" });
+        expect(At(Found, "verify", 3, "extra")?.message).toContain("Verifier type \"count\" has no input \"extra\"");
+        expect(At(Found, "verify", 4, "file")).toMatchObject({ source: "ref" });
+        expect(At(Found, "verify", 4, "file")?.message).toContain("cannot hold refs");
+        expect(At(Found, "verify", 5, "file")).toMatchObject({ message: "count cannot read binary files.", source: "verifier" });
+        expect(At(Found, "verify", 6)?.message).toBe("Verify.defaults() is already listed, at [\"verify\",0]. List it once.");
+    }).pipe(Effect.provide(Live)));
+
+    it.effect("rejects verifiers when the config has no verifier types", () => Effect.gen(function* ()
+    {
+        const Found = yield* Issues({ strategy: [], verify: [ { type: "count", file: "a.txt", count: 1 } ] });
+        expect(At(Found, "verify", 0, "type")?.message).toBe("There is no verifier type \"count\". The config has none.");
+    }).pipe(Effect.provide(Live)));
+
+    it.effect("reports a verify entry without a type as a structure issue", () => Effect.gen(function* ()
+    {
+        const Found = yield* Issues({ strategy: [], verify: [ { file: "a.txt" } ] });
+        expect(Found.some((Issue) => Issue.source === "structure" && Issue.path[0] === "verify" && Issue.path[1] === 0)).toBe(true);
+    }).pipe(Effect.provide(Live)));
+
+    it("reports verifier types with the same name, or named defaults", () =>
+    {
+        const Defaults = { ...CountVerifier, name: "defaults" };
+        const Found = validateConfig({
+            config: defineConfig({ steps: [ EchoStep ], verifiers: [ CountVerifier, CountVerifier, Defaults ] }),
+            configFile: "/project/agent-proc.config.ts",
+            root: "/project"
+        });
+        expect(Found.map((Issue) => Issue.path)).toEqual([ [ "verifiers", 1, "name" ], [ "verifiers", 2, "name" ] ]);
+        expect(Found[0]!.message).toBe("Another verifier type is named \"count\". Names must be unique.");
+        expect(Found[1]!.message).toContain("cannot be named \"defaults\"");
+    });
+});
+
+describe("State.fingerprint", () =>
+{
+    /** The bytes of a binary file: a NUL byte makes it binary, and its CRLF must not be normalized. */
+    const Binary = (LineEnding: string): Uint8Array => new Uint8Array([ 0, 1, 2, ...new TextEncoder().encode(`mesh${ LineEnding }data`) ]);
+
+    /** A project in a new temporary directory, with a procedure that has a document, a reference, and a script input. */
+    const Make = Effect.fn("Make")(function* (LineEnding: string, Mesh: Uint8Array = Binary("\r\n"))
+    {
+        const Fs = yield* FileSystem.FileSystem;
+        const PathService = yield* Path.Path;
+        const TestProject = yield* MakeProject(`// config${ LineEnding }// more${ LineEnding }`);
+        const Procedures: string = PathService.join(TestProject.root, "Props");
+        yield* Fs.makeDirectory(Procedures, { recursive: true });
+        yield* Fs.writeFileString(PathService.join(Procedures, "Design.md"), `# Crate${ LineEnding }A wooden crate.${ LineEnding }`);
+        yield* Fs.writeFile(PathService.join(Procedures, "Mesh.bin"), Mesh);
+        yield* Fs.writeFileString(PathService.join(Procedures, "Make.py"), `print("crate")${ LineEnding }`);
+        const Loaded = yield* MakeProcedure(TestProject, {
+            inputs: {
+                documents: { design: { _tag: "DocumentFile", path: "./Design.md" } },
+                references: { mesh: { _tag: "ReferenceFile", path: "./Mesh.bin" }, gone: { _tag: "ReferenceFile", path: "./Gone.png" } }
+            },
+            strategy: [ { id: "make", step: "script", inputs: { script: "./Make.py", files: {} } } ]
+        }, "Props/Crate.proc.ts", `// procedure${ LineEnding }`);
+        return { loaded: Loaded, project: TestProject };
+    });
+    const Print = (Made: { readonly project: Project; readonly loaded: LoadedProcedure }) => State.fingerprint(Made.project, Made.loaded);
+
+    it.effect("is the same for copies of a project in different directories", () => Effect.gen(function* ()
+    {
+        const First = yield* Make("\n");
+        const Second = yield* Make("\n");
+        expect(First.project.root).not.toBe(Second.project.root);
+        const [ One, Two ] = [ yield* Print(First), yield* Print(Second) ];
+        expect(One).toEqual(Two);
+        expect(One.version).toBe(State.FingerprintVersion);
+        expect(One.inputs.map((Input) => [ Input.label, Input.path ])).toEqual([
+            [ "config", "agent-proc.config.ts" ],
+            [ "procedure", "Props/Crate.proc.ts" ],
+            [ "document:design", "Props/Design.md" ],
+            [ "reference:gone", "Props/Gone.png" ],
+            [ "reference:mesh", "Props/Mesh.bin" ],
+            [ "input:make", "Props/Make.py" ]
+        ]);
+        expect(One.inputs.find((Input) => Input.label === "reference:gone")?.sha256).toBe(State.MissingInput);
+    }).pipe(Effect.provide(Live)));
+
+    it.effect("is the same whether text files end lines with CRLF or LF, but not binary files", () => Effect.gen(function* ()
+    {
+        const Lf = yield* Print(yield* Make("\n"));
+        const Crlf = yield* Print(yield* Make("\r\n"));
+        expect(Crlf.fingerprint).toBe(Lf.fingerprint);
+        const BinaryLf = yield* Print(yield* Make("\n", Binary("\n")));
+        expect(BinaryLf.fingerprint).not.toBe(Lf.fingerprint);
+        expect(BinaryLf.inputs.filter((Input, Index) => Input.sha256 !== Lf.inputs[Index]!.sha256).map((Input) => Input.label))
+            .toEqual([ "reference:mesh" ]);
+    }).pipe(Effect.provide(Live)));
+
+    it.effect("names the input that changed", () => Effect.gen(function* ()
+    {
+        const Fs = yield* FileSystem.FileSystem;
+        const PathService = yield* Path.Path;
+        const Made = yield* Make("\n");
+        const Before = yield* Print(Made);
+        yield* Fs.writeFileString(PathService.join(Made.loaded.directory, "Design.md"), "# Crate\nA metal crate.\n");
+        const After = yield* Print(Made);
+        expect(After.fingerprint).not.toBe(Before.fingerprint);
+        expect(After.inputs.filter((Input, Index) => Input.sha256 !== Before.inputs[Index]!.sha256).map((Input) => Input.label))
+            .toEqual([ "document:design" ]);
+    }).pipe(Effect.provide(Live)));
+
+    it("differs between fingerprint versions for the same inputs", () =>
+    {
+        const Inputs = [ { label: "procedure", path: "A.proc.ts", sha256: "abc" } ];
+        expect(State.combineFingerprint(Inputs, 1).fingerprint).not.toBe(State.combineFingerprint(Inputs).fingerprint);
+        expect(State.combineFingerprint(Inputs).fingerprint).toBe(State.combineFingerprint([ ...Inputs ]).fingerprint);
+        expect(State.combineFingerprint([ { ...Inputs[0]!, path: "B.proc.ts" } ]).fingerprint)
+            .not.toBe(State.combineFingerprint(Inputs).fingerprint);
     });
 });
 

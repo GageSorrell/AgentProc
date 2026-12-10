@@ -16,6 +16,7 @@ import { Effect, Path, Schema } from "effect";
 import * as Execute from "../Step/Execute.ts";
 import type { ProcedureContext, ProjectContext, StepServices, ValidationContext } from "../Step/StepContext.ts";
 import type { ScaffoldHints, StepInputs, StepIssue } from "../Step/StepDefinition.ts";
+import type { VerifierInstance } from "../Verify/Verifier.ts";
 import type { WithRefProperties } from "./Ref.ts";
 
 /**
@@ -91,6 +92,13 @@ export interface OutputTypeOptions<Name extends string, Inputs extends StepInput
         Output: Inputs["Type"],
         Context: OutputContext
     ) => Effect.Effect<OutputResult, OutputFailedError, StepServices>;
+
+    /**
+     * The verifiers that check an output of this type when its procedure does
+     * not list its own, or lists `Verify.defaults()`. Without this, the
+     * output's files are checked by their hashes.
+     */
+    readonly verify?: (Output: Inputs["Type"], Context: OutputContext) => ReadonlyArray<VerifierInstance>;
     /** Hints for `agent-proc new`. */
     readonly scaffold?: ScaffoldHints<Inputs["Encoded"]>;
 }
