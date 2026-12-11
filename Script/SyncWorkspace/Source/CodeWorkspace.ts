@@ -1,7 +1,7 @@
 /**
  * Utilities for porting content of the Unreal-generated
- * `Plugin/Unreal/AgentProcDev.code-workspace` into the monorepo root's
- * `AgentProc.code-workspace`, without disturbing that file's own content.
+ * `Plugin/Unreal/AssetProcDev.code-workspace` into the monorepo root's
+ * `AssetProc.code-workspace`, without disturbing that file's own content.
  *
  * The ported content is written in place of any content ported by a previous
  * run, and is fenced by `BeginMarker` and `EndMarker` comments.  Everything
@@ -10,7 +10,7 @@
  * is skipped, and generated array items that duplicate regular items are
  * dropped.
  *
- * @module agent-proc-sync-workspace/CodeWorkspace
+ * @module asset-proc-sync-workspace/CodeWorkspace
  *
  * @file      CodeWorkspace.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -23,7 +23,7 @@ import { type Node as JsonNode, getNodeValue } from "jsonc-parser";
 import { JsoncParseError, ParseJsonc } from "./Jsonc.ts";
 
 /** The comment that opens a fenced run of generated content. */
-const BeginMarker = "// >>> unreal:sync >>> Ported from Plugin/Unreal/AgentProcDev.code-workspace, "
+const BeginMarker = "// >>> unreal:sync >>> Ported from Plugin/Unreal/AssetProcDev.code-workspace, "
     + "which Unreal generates; do not edit, as this is overwritten by `npm run unreal:sync`.";
 
 /** The comment that closes a fenced run of generated content. */

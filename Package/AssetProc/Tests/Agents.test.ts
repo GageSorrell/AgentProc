@@ -1,7 +1,7 @@
 /**
  * Tests of the Claude Code and Codex runtimes and of prompt composition.
  *
- * @module @sorrell/agent-proc/Tests/Agents.test
+ * @module asset-proc/Tests/Agents.test
  *
  * @file      Agents.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -28,7 +28,7 @@ const Request: PromptRequest = {
     prompt: "Make a crate.",
     workingDirectory: "/project",
     directories: [ "/project/Procs", "/project/Out" ],
-    scratchDirectory: "/project/.agent-proc/work/Crate.proc.ts/model/",
+    scratchDirectory: "/project/.asset-proc/work/Crate.proc.ts/model/",
     mcpServers: {
         blender: McpServer.stdio("uvx", [ "blender-mcp" ], { BLENDER_PORT: "9876" }),
         unreal: McpServer.http("http://127.0.0.1:8001/mcp", { Authorization: "Bearer x" })
@@ -41,7 +41,7 @@ describe("ClaudeCode", () =>
     it("runs claude -p with the prompt on stdin and only the step's MCP servers", () =>
     {
         const Command = ClaudeCode().command(Request);
-        const Config = "/project/.agent-proc/work/Crate.proc.ts/model/claude-mcp.json";
+        const Config = "/project/.asset-proc/work/Crate.proc.ts/model/claude-mcp.json";
         expect(Command.executable).toBe("claude");
         expect(Command.args).toEqual([
             "-p",
@@ -187,7 +187,7 @@ describe("Compose", () =>
             outputFiles: [ { name: "mesh", path: "/project/Out/Crate.fbx", description: "The mesh." }, { name: "notes", path: "/w/n.txt" } ]
         });
         expect(Prompt).toBe([
-            "You are a step of the AgentProc procedure \"Crate\" (`Procs/Crate.proc.ts`), which makes assets procedurally. "
+            "You are a step of the AssetProc procedure \"Crate\" (`Procs/Crate.proc.ts`), which makes assets procedurally. "
                 + "Do the task below, and write every required output file. Relative paths are relative to /project/Procs.",
             "",
             "# Task",
@@ -248,7 +248,7 @@ describe("Compose", () =>
         {
             const Fs = yield* FileSystem.FileSystem;
             const PathService = yield* Path.Path;
-            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-compose-" });
+            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-compose-" });
             yield* Fs.writeFileString(PathService.join(Directory, "Crate.md"), "Oak.");
             const Procedure = MakeContext({
                 directory: Directory,

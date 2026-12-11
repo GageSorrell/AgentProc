@@ -5,7 +5,7 @@
  *
  * Flags were checked against `claude --help` of Claude Code 2.1.220.
  *
- * @module @sorrell/agent-proc/Agent/ClaudeCode
+ * @module asset-proc/Agent/ClaudeCode
  *
  * @file      ClaudeCode.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

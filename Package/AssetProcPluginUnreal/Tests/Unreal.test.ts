@@ -1,9 +1,10 @@
 /**
  * Tests of the Unreal plugin: decoding actor placements, finding the editor's
- * MCP server, and what the `unreal-python` step and the `unreal.asset` and
- * `unreal.actors` output types ask the editor to do, against a stub editor.
+ * MCP server, what the `unreal-python` step and the `unreal.asset` and
+ * `unreal.actors` output types ask the editor to do, and how the
+ * `unreal.actor-hashes` verifier decides, against a stub editor.
  *
- * @module @sorrell/agent-proc-plugin-unreal/Tests/Unreal.test
+ * @module @asset-proc/plugin-unreal/Tests/Unreal.test
  *
  * @file      Unreal.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -15,18 +16,22 @@ import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import {
     defineConfig,
+    ExecutionMode,
     OutputFailedError,
     Ref,
     runProcedure,
     StepFailedError,
     validateProcedure,
+    VerifierError,
     type AssetProcedure,
+    type CheckContext,
     type LoadedProcedure,
+    type OutputContext,
     type Project
-} from "@sorrell/agent-proc";
-import { Effect, FileSystem, Path, Result } from "effect";
+} from "asset-proc";
+import { Effect, FileSystem, Layer, Path, Result, Schema } from "effect";
 import {
-    AgentProcToolset,
+    AssetProcToolset,
     callEditorTool,
     decodeActors,
     EditorMcpUnavailableError,
@@ -40,12 +45,17 @@ import {
     toWire,
     Unreal,
     UnrealMcp,
+    UnrealVerify,
+    type ActorHashes,
     type EditorCaller,
     type EditorEndpoint,
     type ToolCall
 } from "../Source/Index.ts";
 
 const Live = NodeServices.layer;
+
+/** A dry run, which verifiers' checks also run in. */
+const DryLive = Layer.mergeAll(NodeServices.layer, Layer.succeed(ExecutionMode.ExecutionMode)({ dryRun: true, record: () => Effect.void }));
 
 /**
  * A call that the stub editor received.
@@ -57,7 +67,7 @@ interface Received
 }
 
 /**
- * The value of `AGENT_PROC` that a prelude defines.
+ * The value of `ASSET_PROC` that a prelude defines.
  */
 function PreludeValue(Code: string): { readonly [Name: string]: unknown }
 {
@@ -68,7 +78,7 @@ function PreludeValue(Code: string): { readonly [Name: string]: unknown }
 
 /**
  * A stub editor, which records each call. `ExecutePython` writes
- * `AGENT_PROC["arguments"]["contents"][name]` to each file output, and the
+ * `ASSET_PROC["arguments"]["contents"][name]` to each file output, and the
  * other tools return what an editor would.
  */
 const MakeEditor = Effect.fn("MakeEditor")(function* (Fails?: (Call: ToolCall) => Effect.Effect<never, EditorToolError | EditorToolMissingError> | undefined)
@@ -116,8 +126,8 @@ const MakeProject = Effect.fn("MakeProject")(function* (Caller: EditorCaller)
 {
     const Fs = yield* FileSystem.FileSystem;
     const PathService = yield* Path.Path;
-    const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-unreal-" });
-    const ConfigFile: string = PathService.join(Root, "agent-proc.config.ts");
+    const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-unreal-" });
+    const ConfigFile: string = PathService.join(Root, "asset-proc.config.ts");
     yield* Fs.writeFileString(ConfigFile, "// config\n");
     const Plugin = Unreal({ caller: Caller, port: 8123 });
     return {
@@ -234,7 +244,7 @@ describe("finding the editor", () =>
     {
         const Fs = yield* FileSystem.FileSystem;
         const PathService = yield* Path.Path;
-        const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-unreal-ini-" });
+        const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-unreal-ini-" });
         expect(yield* readEndpoint(Root)).toEqual({ host: "127.0.0.1", path: "/mcp", port: 8001 });
 
         yield* Fs.makeDirectory(PathService.join(Root, "Config"));
@@ -259,11 +269,11 @@ describe("finding the editor", () =>
         expect(readEndpointSettings(Text)).toEqual({ path: "/mcp", port: 8002 });
     }).pipe(Effect.provide(Live)));
 
-    it.effect("finds the Unreal project above or below the AgentProc project", () => Effect.gen(function* ()
+    it.effect("finds the Unreal project above or below the AssetProc project", () => Effect.gen(function* ()
     {
         const Fs = yield* FileSystem.FileSystem;
         const PathService = yield* Path.Path;
-        const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-unreal-find-" });
+        const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-unreal-find-" });
         const Below: string = PathService.join(Root, "Game", "Game.uproject");
         yield* Fs.makeDirectory(PathService.join(Root, "Game"));
         yield* Fs.writeFileString(Below, "{}");
@@ -288,7 +298,7 @@ describe("finding the editor", () =>
 
 describe("calling the editor", () =>
 {
-    const Call = { tool: "ImportAsset", toolset: AgentProcToolset };
+    const Call = { tool: "ImportAsset", toolset: AssetProcToolset };
 
     it.effect("reads a tool's return value, and tells a missing tool from a failed one", () => Effect.gen(function* ()
     {
@@ -297,9 +307,9 @@ describe("calling the editor", () =>
         expect(yield* interpretResult(Call, Text(JSON.stringify({ returnValue: "{\"assets\":[]}" })))).toEqual({ assets: [] });
         expect(yield* interpretResult(Call, Text("plain"))).toBe("plain");
 
-        const Missing = yield* Effect.flip(interpretResult(Call, { ...Text("Unknown tool: AgentProcEditor.AgentProcToolset.ImportAsset"), isError: true }));
+        const Missing = yield* Effect.flip(interpretResult(Call, { ...Text("Unknown tool: AssetProcEditor.AssetProcToolset.ImportAsset"), isError: true }));
         expect(Missing).toBeInstanceOf(EditorToolMissingError);
-        expect(Missing.message).toContain("Enable the AgentProc plugin");
+        expect(Missing.message).toContain("Enable the AssetProc plugin");
         const Failed = yield* Effect.flip(interpretResult(Call, { ...Text("Cannot import a .txt file."), isError: true }));
         expect(Failed).toBeInstanceOf(EditorToolError);
         expect(Failed.message).toContain("Cannot import a .txt file.");
@@ -315,10 +325,10 @@ describe("calling the editor", () =>
 
 describe("the step and output types", () =>
 {
-    it("defines AGENT_PROC with a line of Python", () =>
+    it("defines ASSET_PROC with a line of Python", () =>
     {
         const Prelude: string = pythonPrelude({ arguments: { quote: "it's \"here\"\n" } });
-        expect(Prelude).toMatch(/^import json as _agent_proc_json\nAGENT_PROC = _agent_proc_json\.loads\(".*"\)\ndel _agent_proc_json\n$/u);
+        expect(Prelude).toMatch(/^import json as _asset_proc_json\nASSET_PROC = _asset_proc_json\.loads\(".*"\)\ndel _asset_proc_json\n$/u);
         expect(PreludeValue(Prelude)).toEqual({ arguments: { quote: "it's \"here\"\n" } });
     });
 
@@ -338,7 +348,7 @@ describe("the step and output types", () =>
                     id: "make",
                     inputs: {
                         arguments: { contents: { actors: ActorsJson, mesh: "mesh" }, count: 2 },
-                        code: "print(AGENT_PROC['arguments']['count'])",
+                        code: "print(ASSET_PROC['arguments']['count'])",
                         files: { actors: { description: "The placements." }, mesh: { path: "Crate.fbx" } },
                         timeout: 30
                     },
@@ -351,10 +361,10 @@ describe("the step and output types", () =>
         const [ Python, Import, Place ] = Editor.Calls;
         expect(Editor.Calls).toHaveLength(3);
         expect(Python!.endpoint).toEqual({ host: "127.0.0.1", path: "/mcp", port: 8123 });
-        expect(Python!.call).toMatchObject({ timeout: 30_000, tool: "ExecutePython", toolset: AgentProcToolset });
+        expect(Python!.call).toMatchObject({ timeout: 30_000, tool: "ExecutePython", toolset: AssetProcToolset });
         const Code: string = Python!.call.arguments["Code"] as string;
-        expect(Code.endsWith("\nprint(AGENT_PROC['arguments']['count'])")).toBe(true);
-        const Work: string = PathService.join(TestProject.root, ".agent-proc", "work", "Props", "Crate.proc.ts", "make");
+        expect(Code.endsWith("\nprint(ASSET_PROC['arguments']['count'])")).toBe(true);
+        const Work: string = PathService.join(TestProject.root, ".asset-proc", "work", "Props", "Crate.proc.ts", "make");
         expect(PreludeValue(Code)).toEqual({
             arguments: { contents: { actors: ActorsJson, mesh: "mesh" }, count: 2 },
             outputs: { actors: PathService.join(Work, "actors"), mesh: PathService.join(Loaded.directory, "Crate.fbx") },
@@ -413,7 +423,7 @@ describe("the step and output types", () =>
         expect(Editor.Calls).toEqual([]);
         const Intent = Run.steps[0]!.intents.find((Item) => Item._tag === "McpTool");
         expect(Intent).toMatchObject({
-            arguments: { tool_name: "ExecutePython", toolset_name: AgentProcToolset },
+            arguments: { tool_name: "ExecutePython", toolset_name: AssetProcToolset },
             server: { _tag: "McpServerHttp", url: "http://127.0.0.1:8123/mcp" },
             tool: "call_tool"
         });
@@ -468,4 +478,247 @@ describe("the step and output types", () =>
             strategy: [ { id: "make", inputs: { code: "pass", files: { mesh: {} } }, step: "unreal-python" } ]
         })).toEqual([ expect.stringContaining("/Game") ]);
     }).pipe(Effect.scoped, Effect.provide(Live)));
+});
+
+describe("the unreal.package-files verifier", () =>
+{
+    it.effect("checks project and plugin packages and all their sidecars offline", () => Effect.gen(function* ()
+    {
+        const Fs = yield* FileSystem.FileSystem;
+        const PathService = yield* Path.Path;
+        const Root = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-packages-" });
+        const At = (Relative: string): string => PathService.join(Root, Relative);
+        const Write = Effect.fn("WritePackageFile")(function* (Relative: string, Text: string)
+        {
+            yield* Fs.makeDirectory(PathService.dirname(At(Relative)), { recursive: true });
+            yield* Fs.writeFileString(At(Relative), Text);
+        });
+        yield* Write("Project.uproject", "{}");
+        yield* Write("Content/Props/Crate.uasset", "asset");
+        yield* Write("Content/Props/Crate.uexp", "exports");
+        yield* Write("Content/Props/Crate.ubulk", "bulk");
+        yield* Write("Content/Props/Crate.uptnl", "optional");
+        yield* Write("Plugins/Environment/Terrain/Terrain.uplugin", '{"CanContainContent":true}');
+        yield* Write("Plugins/Environment/Terrain/Content/Maps/Valley.umap", "map");
+        yield* Write("Plugins/Code/Code.uplugin", '{"CanContainContent":false}');
+        yield* Write("Plugins/Code/Content/Helper.uasset", "outside a content mount");
+
+        const [ , Verifier ] = Unreal({
+            caller: () => { throw new Error("Package verification should never call the editor."); }
+        }).verifiers;
+        const Props = UnrealVerify.packages("/Game/Props/Crate", "/Terrain/Maps/Valley");
+        const Context = {
+            procedure: { directory: Root, documents: {}, file: At("Crate.proc.ts"), id: "Crate.proc.ts", mcpServers: {}, name: "Crate", references: {} },
+            project: { root: PathService.dirname(Root) },
+            run: { assets: [], builtAt: "", files: [], fingerprint: "", id: "run", outputs: [] }
+        };
+        const ProjectContext = { ...Context, project: { root: Root } };
+        const Recorded = yield* Verifier.record!(Props, ProjectContext);
+        expect(Object.keys(Recorded["/Game/Props/Crate"]!)).toEqual([ ".uasset", ".uexp", ".ubulk", ".uptnl" ]);
+        expect(Object.keys(Recorded["/Terrain/Maps/Valley"]!)).toEqual([ ".umap" ]);
+        const Encoded = Schema.encodeSync(Verifier.baseline!)(Recorded);
+        expect(Schema.decodeUnknownSync(Verifier.baseline!)(Encoded)).toEqual(Recorded);
+
+        const Check = () => Verifier.check(Props, { ...ProjectContext, baseline: Recorded });
+        expect(yield* Check()).toEqual({ status: "up-to-date" });
+
+        const [ , Explicit ] = Unreal({ project: At("Project.uproject") }).verifiers;
+        expect(yield* Explicit.check(Props, { ...Context, baseline: Recorded })).toEqual({ status: "up-to-date" });
+        for (const Mount of [ "Engine", "Code" ])
+        {
+            const Unknown = yield* Effect.flip(Verifier.check(UnrealVerify.packages(`/${ Mount }/Helper`), {
+                ...ProjectContext,
+                baseline: Recorded
+            }));
+            expect(Unknown.reason).toContain(`Unknown Unreal mount point /${ Mount }`);
+        }
+
+        yield* Fs.remove(At("Content/Props/Crate.uexp"));
+        expect(yield* Check()).toMatchObject({ status: "stale", reason: expect.stringContaining("Crate.uexp") });
+        yield* Write("Content/Props/Crate.uexp", "exports");
+
+        yield* Write("Plugins/Environment/Terrain/Content/Maps/Valley.uexp", "new sidecar");
+        expect(yield* Check()).toMatchObject({ status: "stale", reason: expect.stringContaining("Valley.uexp") });
+        yield* Fs.remove(At("Plugins/Environment/Terrain/Content/Maps/Valley.uexp"));
+
+        yield* Write("Content/Props/Crate.uasset", "edited");
+        expect(yield* Check()).toMatchObject({ status: "stale", reason: expect.stringContaining("Crate.uasset") });
+        yield* Fs.remove(At("Content/Props/Crate.uasset"));
+        expect(yield* Check()).toMatchObject({ status: "stale", reason: expect.stringContaining("No .uasset or .umap") });
+        expect((yield* Effect.flip(Verifier.record!(Props, ProjectContext))).reason).toContain("/Game/Props/Crate");
+    }).pipe(Effect.provide(DryLive)));
+
+    it("verifies saved asset outputs by default and skips unsaved outputs", () =>
+    {
+        const [ Output ] = Unreal().outputs;
+        const Context = {} as OutputContext;
+        const Asset = { destination: "/Game/Props/Crate", source: "Crate.fbx" };
+        expect(Output.verify!(Asset, Context)).toEqual([ UnrealVerify.packages(Asset.destination) ]);
+        expect(Output.verify!({ ...Asset, save: true }, Context)).toEqual([ UnrealVerify.packages(Asset.destination) ]);
+        expect(Output.verify!({ ...Asset, save: false }, Context)).toEqual([]);
+    });
+});
+
+describe("the unreal.actor-hashes verifier", () =>
+{
+    /** What the stub editor's HashActorGroup returns, as the editor serializes it. */
+    const Hashes = (Hash: string, Actors: ReadonlyArray<readonly [ string, string ]>, HashVersion: number = 1): object => ({
+        actors: Actors.map(([ Label, ActorHash ]) => ({
+            file: `Content/__ExternalActors__/Maps/Main/${ Label }.uasset`,
+            hash: ActorHash,
+            label: Label,
+            path: `/Game/Maps/Main.Main:PersistentLevel.${ Label }`
+        })),
+        group: "crates",
+        hash: Hash,
+        hashVersion: HashVersion,
+        level: "/Game/Maps/Main",
+        procedureId: "Props/Crate.proc.ts"
+    });
+
+    /** The baseline that a group of the given actors records. */
+    const Baseline = (Hash: string, Actors: ReadonlyArray<readonly [ string, string ]>, HashVersion: number = 1): ActorHashes => ({
+        actors: Actors.map(([ Label, ActorHash ]) => ({ hash: ActorHash, label: Label, path: `/Game/Maps/Main.Main:PersistentLevel.${ Label }` })),
+        hash: Hash,
+        hashVersion: HashVersion
+    });
+
+    const Procedure = {
+        directory: "/project/Props",
+        documents: {},
+        file: "/project/Props/Crate.proc.ts",
+        id: "Props/Crate.proc.ts",
+        mcpServers: {},
+        name: "Crate",
+        references: {}
+    };
+    const Run = { assets: [], builtAt: "2026-12-10T00:00:00.000Z", files: [], fingerprint: "fingerprint", id: "run" };
+    const Props = UnrealVerify.actors({ group: "crates", level: "/Game/Maps/Main" });
+
+    /** The verifier, whose editor returns the given value or fails with the given error. */
+    const MakeVerifier = (Answer: () => Effect.Effect<unknown, EditorMcpUnavailableError | EditorToolError>) =>
+    {
+        const Calls: Array<Received> = [];
+        const Caller: EditorCaller = (Endpoint, Call) =>
+        {
+            Calls.push({ call: Call, endpoint: Endpoint });
+            return Answer();
+        };
+        const [ Verifier ] = Unreal({ caller: Caller, port: 8123 }).verifiers;
+        return { Calls, Verifier };
+    };
+
+    /** Checks the group against a baseline. */
+    const Check = (Answer: () => Effect.Effect<unknown, EditorMcpUnavailableError | EditorToolError>, Recorded: ActorHashes | undefined) =>
+    {
+        const { Calls, Verifier } = MakeVerifier(Answer);
+        const Context: CheckContext<ActorHashes> = {
+            baseline: Recorded,
+            procedure: Procedure,
+            project: { root: "/project" },
+            run: Run
+        };
+        return Verifier.check(Props, Context).pipe(Effect.map((Outcome) => ({ Calls, Outcome })));
+    };
+
+    it.effect("records the group's hashes, with the exact call_tool payload", () => Effect.gen(function* ()
+    {
+        const { Calls, Verifier } = MakeVerifier(() => Effect.succeed(Hashes("group-1", [ [ "Crate_1", "a" ], [ "Light_1", "b" ] ])));
+        const Recorded = yield* Verifier.record!(Props, { procedure: Procedure, project: { root: "/project" }, run: { ...Run, outputs: [] } });
+        expect(Recorded).toEqual(Baseline("group-1", [ [ "Crate_1", "a" ], [ "Light_1", "b" ] ]));
+        expect(Calls).toEqual([ {
+            call: {
+                arguments: { Group: "crates", Level: "/Game/Maps/Main", ProcedureId: "Props/Crate.proc.ts" },
+                timeout: 60_000,
+                tool: "HashActorGroup",
+                toolset: AssetProcToolset
+            },
+            endpoint: { host: "127.0.0.1", path: "/mcp", port: 8123 }
+        } ]);
+        expect(Schema.encodeUnknownSync(Verifier.baseline!)(Recorded)).toEqual(Recorded);
+    }).pipe(Effect.provide(DryLive)));
+
+    it.effect("is up to date when the group's hash matches, and asks the editor even in a dry run", () => Effect.gen(function* ()
+    {
+        const { Calls, Outcome } = yield* Check(() => Effect.succeed(Hashes("group-1", [ [ "Crate_1", "a" ] ])), Baseline("group-1", [ [ "Crate_1", "a" ] ]));
+        expect(Outcome).toEqual({ status: "up-to-date" });
+        expect(Calls.map((Item) => Item.call.tool)).toEqual([ "HashActorGroup" ]);
+    }).pipe(Effect.provide(DryLive)));
+
+    it.effect("names the changed, missing and added actors", () => Effect.gen(function* ()
+    {
+        const { Outcome } = yield* Check(
+            () => Effect.succeed(Hashes("group-2", [ [ "Crate_1", "a2" ], [ "Crate_2", "b" ], [ "Barrel_1", "d" ] ])),
+            Baseline("group-1", [ [ "Crate_1", "a" ], [ "Crate_2", "b" ], [ "Light_1", "c" ] ])
+        );
+        expect(Outcome).toEqual({
+            reason: "The actors of group \"crates\" in /Game/Maps/Main changed since the last run: changed \"Crate_1\"; missing \"Light_1\"; "
+                + "added \"Barrel_1\".",
+            status: "stale"
+        });
+    }).pipe(Effect.provide(DryLive)));
+
+    it.effect("names up to five actors in each list, then how many more", () => Effect.gen(function* ()
+    {
+        const Labels: ReadonlyArray<readonly [ string, string ]> = Array.from({ length: 7 }, (_, Index) => [ `Crate_${ Index + 1 }`, "a" ] as const);
+        const { Outcome } = yield* Check(() => Effect.succeed(Hashes("group-2", [])), Baseline("group-1", Labels));
+        expect(Outcome).toEqual({
+            reason: "The actors of group \"crates\" in /Game/Maps/Main changed since the last run: missing \"Crate_1\", \"Crate_2\", "
+                + "\"Crate_3\", \"Crate_4\", \"Crate_5\" and 2 more.",
+            status: "stale"
+        });
+    }).pipe(Effect.provide(DryLive)));
+
+    it.effect("says the group changed when no actor's hash did", () => Effect.gen(function* ()
+    {
+        const { Outcome } = yield* Check(() => Effect.succeed(Hashes("group-2", [ [ "Crate_1", "a" ] ])), Baseline("group-1", [ [ "Crate_1", "a" ] ]));
+        expect(Outcome).toEqual({ reason: "The actors of group \"crates\" in /Game/Maps/Main changed since the last run.", status: "stale" });
+    }).pipe(Effect.provide(DryLive)));
+
+    it.effect("is stale when the hash format changed, or nothing was recorded", () => Effect.gen(function* ()
+    {
+        const Changed = yield* Check(() => Effect.succeed(Hashes("group-1", [ [ "Crate_1", "a" ] ], 2)), Baseline("group-1", [ [ "Crate_1", "a" ] ]));
+        expect(Changed.Outcome).toEqual({ reason: "The actor hash format changed since the last run.", status: "stale" });
+        const Unrecorded = yield* Check(() => Effect.succeed(Hashes("group-1", [])), undefined);
+        expect(Unrecorded.Outcome).toMatchObject({ status: "stale" });
+        expect(Unrecorded.Calls).toEqual([]);
+    }).pipe(Effect.provide(DryLive)));
+
+    it.effect("cannot decide when the editor is unavailable, fails, or returns something unexpected", () => Effect.gen(function* ()
+    {
+        const Recorded = Baseline("group-1", [ [ "Crate_1", "a" ] ]);
+        const Unavailable = yield* Effect.flip(Check(
+            () => Effect.fail(new EditorMcpUnavailableError({ detail: "ECONNREFUSED", reason: "refused", url: "http://127.0.0.1:8123/mcp" })),
+            Recorded
+        ));
+        expect(Unavailable).toBeInstanceOf(VerifierError);
+        expect(Unavailable.type).toBe("unreal.actor-hashes");
+        expect(Unavailable.reason).toContain("Nothing is listening");
+
+        const Failed = yield* Effect.flip(Check(
+            () => Effect.fail(new EditorToolError({ detail: "The level /Game/Maps/Main does not exist.", tool: "HashActorGroup" })),
+            Recorded
+        ));
+        expect(Failed.reason).toContain("does not exist");
+
+        const Unexpected = yield* Effect.flip(Check(() => Effect.succeed("nope"), Recorded));
+        expect(Unexpected.reason).toContain("which was not expected");
+    }).pipe(Effect.provide(DryLive)));
+
+    it("takes a level's package path and a group name", () =>
+    {
+        const [ Verifier ] = Unreal({ port: 8123 }).verifiers;
+        expect(Props).toEqual({ group: "crates", level: "/Game/Maps/Main", type: "unreal.actor-hashes" });
+        expect(Result.isSuccess(Schema.decodeUnknownResult(Verifier.inputs)(Props))).toBe(true);
+        expect(Result.isFailure(Schema.decodeUnknownResult(Verifier.inputs)({ group: "crates", level: "Game/Maps/Main" }))).toBe(true);
+        expect(Result.isFailure(Schema.decodeUnknownResult(Verifier.inputs)({ group: "two words", level: "/Game/Maps/Main" }))).toBe(true);
+    });
+
+    it("is the default verifier of unreal.actors outputs", () =>
+    {
+        const [ , Actors ] = Unreal({ port: 8123 }).outputs;
+        const Context = { procedure: Procedure, project: { root: "/project" } } as unknown as OutputContext;
+        expect(Actors.verify!({ group: "crates", level: "/Game/Maps/Main", source: "actors.json" }, Context))
+            .toEqual([ { group: "crates", level: "/Game/Maps/Main", type: "unreal.actor-hashes" } ]);
+    });
 });

@@ -10,6 +10,6 @@
         "Source"
     ],
     "references": [
-        { "path": "../AgentProc" }
+        { "path": "../AssetProc" }
     ]
 }

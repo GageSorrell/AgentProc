@@ -4,7 +4,7 @@
  * program's stdout as its `stdout` output, and has a file output for each of
  * its `files`, which it checks the program wrote.
  *
- * @module @sorrell/agent-proc/Step/Core/Program
+ * @module asset-proc/Step/Core/Program
  *
  * @file      Program.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -102,7 +102,7 @@ function ProgramIssues(
  */
 export const ProgramStep = defineStep({
     name: "program",
-    description: "Runs an executable with arguments. Its files are written to the paths in the AGENT_PROC_OUTPUT_<NAME> "
+    description: "Runs an executable with arguments. Its files are written to the paths in the ASSET_PROC_OUTPUT_<NAME> "
         + "environment variables.",
     inputs: Schema.Struct({
         executable: Schema.NonEmptyString.annotate({ description: "The executable, found on PATH or by path." }),
@@ -126,7 +126,7 @@ export const ProgramStep = defineStep({
 export const PythonStep = defineStep({
     name: "python",
     description: "Runs a Python script, or inline code, with arguments. Its files are written to the paths in the "
-        + "AGENT_PROC_OUTPUT_<NAME> environment variables.",
+        + "ASSET_PROC_OUTPUT_<NAME> environment variables.",
     inputs: Schema.Struct({
         script: Schema.optionalKey(Schema.String.check(Validate.extension(".py"), Validate.fileExists())
             .annotate({ description: "The script, relative to the procedure file." })),
@@ -163,7 +163,7 @@ export const PythonStep = defineStep({
                 "import os",
                 "",
                 "# The absolute path of each file output, by name.",
-                "outputs = json.loads(os.environ[\"AGENT_PROC_OUTPUTS\"])",
+                "outputs = json.loads(os.environ[\"ASSET_PROC_OUTPUTS\"])",
                 "",
                 "for name, path in outputs.items():",
                 "    with open(path, \"w\", encoding=\"utf-8\") as file:",
@@ -182,14 +182,14 @@ export const PythonStep = defineStep({
 export const NodeStep = defineStep({
     name: "node",
     description: "Runs a Node script, or inline code, with arguments. Its files are written to the paths in the "
-        + "AGENT_PROC_OUTPUT_<NAME> environment variables.",
+        + "ASSET_PROC_OUTPUT_<NAME> environment variables.",
     inputs: Schema.Struct({
         script: Schema.optionalKey(Schema.String
             .check(Validate.extension(".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"), Validate.fileExists())
             .annotate({ description: "The script, relative to the procedure file." })),
         code: Schema.optionalKey(Schema.NonEmptyString.annotate({ description: "Code to run instead of a script." })),
         node: Schema.optionalKey(Schema.NonEmptyString
-            .annotate({ description: "The Node executable: the one running agent-proc by default." })),
+            .annotate({ description: "The Node executable: the one running asset-proc by default." })),
         ...CommonInputs
     }),
     outputs: (Inputs) => ({ stdout: StepOutput.text({ description: "What the script wrote to stdout." }), ...fileOutputs(Inputs.files) }),
@@ -219,7 +219,7 @@ export const NodeStep = defineStep({
                 "import { writeFile } from \"node:fs/promises\";",
                 "",
                 "// The absolute path of each file output, by name.",
-                "const Outputs = JSON.parse(process.env.AGENT_PROC_OUTPUTS ?? \"{}\");",
+                "const Outputs = JSON.parse(process.env.ASSET_PROC_OUTPUTS ?? \"{}\");",
                 "",
                 "for (const [ Name, Path ] of Object.entries(Outputs))",
                 "{",

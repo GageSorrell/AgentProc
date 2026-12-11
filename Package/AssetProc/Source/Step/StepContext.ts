@@ -2,7 +2,7 @@
  * What a step or an output type is told about the procedure and project it
  * runs in, and the services its effects may use.
  *
- * @module @sorrell/agent-proc/Step/StepContext
+ * @module asset-proc/Step/StepContext
  *
  * @file      StepContext.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -58,7 +58,7 @@ export interface ProcedureContext
  */
 export interface ProjectContext
 {
-    /** The absolute path of the directory that holds `agent-proc.config.ts`. */
+    /** The absolute path of the directory that holds `asset-proc.config.ts`. */
     readonly root: string;
 }
 

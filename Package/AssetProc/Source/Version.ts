@@ -1,8 +1,8 @@
 /**
- * The version of `@sorrell/agent-proc`, which a test keeps equal to its
+ * The version of `asset-proc`, which a test keeps equal to its
  * `package.json`.
  *
- * @module @sorrell/agent-proc/Version
+ * @module asset-proc/Version
  *
  * @file      Version.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

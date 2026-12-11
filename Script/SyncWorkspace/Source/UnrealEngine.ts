@@ -2,7 +2,7 @@
  * Utilities for locating the Unreal Engine build that a project is associated
  * with on this machine.
  *
- * @module agent-proc-sync-workspace/UnrealEngine
+ * @module asset-proc-sync-workspace/UnrealEngine
  *
  * @file      UnrealEngine.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

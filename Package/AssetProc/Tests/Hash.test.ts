@@ -2,7 +2,7 @@
  * Tests of `Hash`, whose file hashes are the same whether a text file's lines
  * end with CRLF or LF.
  *
- * @module @sorrell/agent-proc/Tests/Hash.test
+ * @module asset-proc/Tests/Hash.test
  *
  * @file      Hash.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -68,7 +68,7 @@ describe("Hash.hashFile", () =>
     {
         const Fs = yield* FileSystem.FileSystem;
         const PathService = yield* Path.Path;
-        const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-hash-" });
+        const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-hash-" });
         const File: string = PathService.join(Root, "a.txt");
         yield* Fs.writeFileString(File, "a\r\nb\r\n");
         expect(yield* Hash.hashFile(File)).toBe(Hash.hashText("a\nb\n"));

@@ -14,11 +14,11 @@
  * - placements of outputs that are not files
  * - refs, which must name an output that an earlier step declares
  * - verifiers: unknown verifier types, their properties, which cannot hold
- *   refs, their verifier type's own `validate`, and `Verify.defaults()` listed
- *   more than once
+ *   refs, their `timeout`, their verifier type's own `validate`, and
+ *   `Verify.defaults()` listed more than once
  * - documents and references, whose files must exist
  *
- * @module @sorrell/agent-proc/Engine/Validate
+ * @module asset-proc/Engine/Validate
  *
  * @file      Validate.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -36,7 +36,7 @@ import type { ValidationContext } from "../Step/StepContext.ts";
 import { resolveOutputs, type AnyStepDefinition, type StepInputs, type StepIssue } from "../Step/StepDefinition.ts";
 import { isPathOutput, type StepOutputs } from "../Step/StepOutput.ts";
 import { runDeferredChecks } from "../Step/Validate.ts";
-import { DefaultsType, isVerifyDefaults, type AnyVerifierTypeDefinition } from "../Verify/Verifier.ts";
+import { DefaultsType, isVerifyDefaults, TimeoutProperty, verifierTimeout, type AnyVerifierTypeDefinition } from "../Verify/Verifier.ts";
 import { loadProcedure } from "./Load.ts";
 import { asCodec, procedureContext, type LoadedProcedure, type Project } from "./Project.ts";
 
@@ -68,7 +68,7 @@ export type IssueSource = typeof IssueSource.Type;
 
 /**
  * The schema of a problem found in a procedure or the config, which
- * `agent-proc validate --json` prints.
+ * `asset-proc validate --json` prints.
  *
  * @since 1.0.0
  */
@@ -526,7 +526,15 @@ export const validateProcedure = Effect.fn("Engine.validateProcedure")(function*
                 );
                 continue;
             }
-            const { type: _, ...Properties } = Verifier;
+            const { type: _, [TimeoutProperty]: Timeout, ...Properties } = Verifier;
+            if (Timeout !== undefined && verifierTimeout(Timeout) === undefined)
+            {
+                Add(
+                    [ "verify", Index, TimeoutProperty ],
+                    `${ TimeoutProperty } must be a positive number of milliseconds, or a duration such as "2 minutes".`,
+                    "verifier"
+                );
+            }
             for (const Occurrence of Ref.collect(Properties, [ "verify", Index ]))
             {
                 Add(
@@ -593,8 +601,9 @@ const KindNames = { outputs: "output type", steps: "step type", verifiers: "veri
 
 /**
  * Validates the config: step types, output types and verifier types must have
- * unique names, and no verifier type may be named `defaults`, which stands for
- * the default verifiers.
+ * unique names, no verifier type may be named `defaults`, which stands for
+ * the default verifiers, and no verifier type may have an input named
+ * `timeout`, which is the engine's.
  *
  * @since 1.0.0
  */
@@ -628,6 +637,16 @@ export function validateConfig(Project: Project): ReadonlyArray<ValidationIssue>
             Issue(
                 [ "verifiers", Index, "name" ],
                 `A verifier type cannot be named "${ DefaultsType }", which stands for the default verifiers in a procedure's verify.`
+            );
+        }
+    }
+    for (const [ Index, Type ] of (Project.config.verifiers ?? []).entries())
+    {
+        if (TimeoutProperty in Type.inputs.fields)
+        {
+            Issue(
+                [ "verifiers", Index, "inputs", TimeoutProperty ],
+                `The verifier type "${ Type.name }" cannot have an input named "${ TimeoutProperty }", which sets how long any verifier may take.`
             );
         }
     }

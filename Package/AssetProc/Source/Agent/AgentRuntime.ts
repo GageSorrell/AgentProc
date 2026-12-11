@@ -2,7 +2,7 @@
  * Agent runtimes, which turn a prompt step's request into the command line of
  * an agent CLI, such as Claude Code or Codex.
  *
- * @module @sorrell/agent-proc/Agent/AgentRuntime
+ * @module asset-proc/Agent/AgentRuntime
  *
  * @file      AgentRuntime.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

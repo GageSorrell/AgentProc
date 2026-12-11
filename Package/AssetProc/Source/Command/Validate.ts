@@ -1,9 +1,9 @@
 /**
- * `agent-proc validate`: validates procedure files and the config without
+ * `asset-proc validate`: validates procedure files and the config without
  * running anything. The VS Code extension reads its `--json` output. It exits
  * unsuccessfully when it finds errors.
  *
- * @module @sorrell/agent-proc/Command/Validate
+ * @module asset-proc/Command/Validate
  *
  * @file      Validate.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -88,7 +88,7 @@ export const Validate = Command.make("validate", {
 }, (Options) => Effect.gen(function* ()
 {
     let Errors: number = 0;
-    yield* Ui.session("agent-proc validate", RunValidate(Options.files).pipe(Effect.map((Result) =>
+    yield* Ui.session("asset-proc validate", RunValidate(Options.files).pipe(Effect.map((Result) =>
     {
         Errors = Result.errors;
         return Result.outcome;
@@ -106,7 +106,7 @@ export const Validate = Command.make("validate", {
             + "source }] }], errors, warnings, message, status }."
     )),
     Command.withExamples([
-        { command: "agent-proc validate", description: "Validate every procedure" },
-        { command: "agent-proc validate Props/Crate.proc.ts --json", description: "Validate one file, as JSON" }
+        { command: "asset-proc validate", description: "Validate every procedure" },
+        { command: "asset-proc validate Props/Crate.proc.ts --json", description: "Validate one file, as JSON" }
     ])
 );

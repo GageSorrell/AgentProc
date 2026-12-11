@@ -3,7 +3,7 @@
  * arguments as structured content, a `text` tool that returns JSON as text,
  * and a `fail` tool that reports an error.
  *
- * @module @sorrell/agent-proc/Tests/Fixture/EchoMcpServer
+ * @module asset-proc/Tests/Fixture/EchoMcpServer
  *
  * @file      EchoMcpServer.mjs
  * @author    Gage Sorrell <gage@sorrell.sh>

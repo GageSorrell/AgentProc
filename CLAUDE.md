@@ -2,6 +2,10 @@
 
 This file provides instructions and context for AI coding agents working on this project.
 
+## Command Execution
+
+All agents, including subagents, must run every command for this repository exclusively through the VS Code Iteration MCP extension. This applies to every command shown in this file, including Beads, Git, builds, tests, and diagnostics. If the extension is unavailable, report the blocker and leave command execution pending until it is available.
+
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->
 ## Beads Issue Tracker
 

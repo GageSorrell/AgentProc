@@ -2,9 +2,9 @@
 
 using UnrealBuildTool;
 
-public class AgentProcEditor : ModuleRules
+public class AssetProcEditor : ModuleRules
 {
-	public AgentProcEditor(ReadOnlyTargetRules Target) : base(Target)
+	public AssetProcEditor(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
@@ -13,6 +13,7 @@ public class AgentProcEditor : ModuleRules
 
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
+			"AssetProc",
 			"Core",
 			"CoreUObject",
 			"DeveloperSettings",

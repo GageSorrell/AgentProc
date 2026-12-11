@@ -13,9 +13,9 @@
  * ```
  *
  * Placements are sent to the editor in the shape of its
- * `FAgentProcActorPlacement`, with PascalCase keys and full transforms.
+ * `FAssetProcActorPlacement`, with PascalCase keys and full transforms.
  *
- * @module @sorrell/agent-proc-plugin-unreal/ActorPlacement
+ * @module @asset-proc/plugin-unreal/ActorPlacement
  *
  * @file      ActorPlacement.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -125,7 +125,7 @@ export const ActorPlacements = Schema.Array(ActorPlacement).check(Schema.makeFil
 export const ActorsFile = Schema.Union([ ActorPlacements, Schema.Struct({ actors: ActorPlacements }) ]);
 
 /**
- * A placement in the shape of the editor's `FAgentProcActorPlacement`.
+ * A placement in the shape of the editor's `FAssetProcActorPlacement`.
  *
  * @since 1.0.0
  */
@@ -154,7 +154,7 @@ function Components(Value: typeof Vector.Type): { readonly X: number; readonly Y
 }
 
 /**
- * Converts a placement to the shape of the editor's `FAgentProcActorPlacement`.
+ * Converts a placement to the shape of the editor's `FAssetProcActorPlacement`.
  *
  * @since 1.0.0
  */

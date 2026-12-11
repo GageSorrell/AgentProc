@@ -1,7 +1,7 @@
 /**
  * Tests of the primitives of `Execute` and of dry runs.
  *
- * @module @sorrell/agent-proc/Tests/Execute.test
+ * @module asset-proc/Tests/Execute.test
  *
  * @file      Execute.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -36,7 +36,7 @@ describe("Execute.program", () =>
         {
             const Fs = yield* FileSystem.FileSystem;
             const PathService = yield* Path.Path;
-            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-execute-" });
+            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-execute-" });
             const Result = yield* Execute.program({
                 step: "s",
                 executable: Node,
@@ -75,8 +75,8 @@ describe("Execute.program", () =>
     it.effect("fails when the executable cannot be started", () =>
         Effect.gen(function* ()
         {
-            const Error = yield* Effect.flip(Execute.program({ step: "s", executable: "agent-proc-no-such-program" }));
-            expect(Error.reason).toMatch(/^Could not run "agent-proc-no-such-program": /u);
+            const Error = yield* Effect.flip(Execute.program({ step: "s", executable: "asset-proc-no-such-program" }));
+            expect(Error.reason).toMatch(/^Could not run "asset-proc-no-such-program": /u);
         }).pipe(Effect.provide(Live)));
 });
 
@@ -87,11 +87,11 @@ describe("dry runs", () =>
         {
             const Fs = yield* FileSystem.FileSystem;
             const PathService = yield* Path.Path;
-            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-dry-" });
+            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-dry-" });
             const DryRun = yield* ExecutionMode.dryRun;
             const Target = PathService.join(Directory, "nested", "a.txt");
             const Results = yield* Effect.all([
-                Execute.program({ step: "a", executable: "agent-proc-no-such-program", args: [ "x" ], stdin: "in" }),
+                Execute.program({ step: "a", executable: "asset-proc-no-such-program", args: [ "x" ], stdin: "in" }),
                 Execute.writeFile({ step: "b", path: Target, contents: "text" }),
                 Execute.copyFile({ step: "c", source: PathService.join(Directory, "missing"), destination: Target }),
                 Execute.mcpTool({ step: "d", server: McpServer.http("http://127.0.0.1:1/mcp"), tool: "t" }),
@@ -114,7 +114,7 @@ describe("dry runs", () =>
             expect((yield* DryRun.intents)[0]).toEqual({
                 _tag: "Program",
                 step: "a",
-                executable: "agent-proc-no-such-program",
+                executable: "asset-proc-no-such-program",
                 args: [ "x" ],
                 cwd: undefined,
                 stdin: "in"
@@ -139,7 +139,7 @@ describe("Execute.writeFile and Execute.verifyFiles", () =>
         {
             const Fs = yield* FileSystem.FileSystem;
             const PathService = yield* Path.Path;
-            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-write-" });
+            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-write-" });
             const Target = PathService.join(Directory, "a", "b.txt");
             expect(yield* Execute.writeFile({ step: "w", path: Target, contents: "hello" })).toBe(Target);
             expect(yield* Fs.readFileString(Target)).toBe("hello");
@@ -185,7 +185,7 @@ describe("Execute.agent", () =>
         {
             const Fs = yield* FileSystem.FileSystem;
             const PathService = yield* Path.Path;
-            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-agent-" });
+            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-agent-" });
             const Mesh = PathService.join(Directory, "out", "Mesh.obj");
             const Request = {
                 prompt: "make a mesh",
@@ -236,7 +236,7 @@ describe("Execute.mcpTool", () =>
         {
             const Fs = yield* FileSystem.FileSystem;
             const PathService = yield* Path.Path;
-            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-mcp-" });
+            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-mcp-" });
             const Echoed = yield* Execute.mcpTool({ step: "m", server: Server, tool: "echo", arguments: { a: 1 }, cwd: Directory });
             expect(Echoed.value).toEqual({ echoed: { a: 1 }, cwd: PathService.resolve(Directory), marker: "set" });
             expect(Echoed.text).toBe("{\"a\":1}");

@@ -3,7 +3,7 @@
  * to the part of a procedure or config file that it is about, by walking the
  * object literal that the file exports by default.
  *
- * @module agent-proc-vscode/Ranges
+ * @module asset-proc-vscode/Ranges
  *
  * @file      Ranges.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

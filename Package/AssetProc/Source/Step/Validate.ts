@@ -7,7 +7,7 @@
  * schema decodes, and cannot know the procedure's directory. Their filters
  * carry a deferred check, which validation runs with `runDeferredChecks`.
  *
- * @module @sorrell/agent-proc/Step/Validate
+ * @module asset-proc/Step/Validate
  *
  * @file      Validate.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -24,7 +24,7 @@ import type { StepInputs, StepIssue } from "./StepDefinition.ts";
  *
  * @since 1.0.0
  */
-export const DeferredCheckAnnotation = "@sorrell/agent-proc/DeferredCheck";
+export const DeferredCheckAnnotation = "asset-proc/DeferredCheck";
 
 /**
  * What a deferred check is told.

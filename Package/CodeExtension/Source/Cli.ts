@@ -1,8 +1,8 @@
 /**
- * Finds the workspace-local agent-proc CLI and runs `agent-proc validate
+ * Finds the workspace-local asset-proc CLI and runs `asset-proc validate
  * --json` with it, as Effect programs that the extension's runtime runs.
  *
- * @module agent-proc-vscode/Cli
+ * @module asset-proc-vscode/Cli
  *
  * @file      Cli.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -14,11 +14,11 @@ import { Effect, FileSystem, Path, Result, Schema, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 /**
- * The name of the file that marks the root of an AgentProc project.
+ * The name of the file that marks the root of an AssetProc project.
  *
  * @since 1.0.0
  */
-export const ConfigFileName = "agent-proc.config.ts";
+export const ConfigFileName = "asset-proc.config.ts";
 
 /**
  * An issue that `validate` found.
@@ -85,7 +85,7 @@ export interface Cli
     readonly node: string;
     readonly bin: string;
 
-    /** The directory that holds `agent-proc.config.ts`. */
+    /** The directory that holds `asset-proc.config.ts`. */
     readonly root: string;
 }
 
@@ -130,11 +130,11 @@ export function parseValidateOutput(Output: string): Result.Result<ValidationRep
     const Message: unknown = Lines.map((Line: unknown) => (Line as { readonly message?: unknown } | null)?.message).find((Text) => typeof Text === "string");
     return Result.fail(typeof Message === "string"
         ? Message
-        : Output.trim() === "" ? "agent-proc validate printed nothing." : `agent-proc validate printed something unexpected: ${ Output.trim().slice(0, 400) }`);
+        : Output.trim() === "" ? "asset-proc validate printed nothing." : `asset-proc validate printed something unexpected: ${ Output.trim().slice(0, 400) }`);
 }
 
 /**
- * Finds the directory at or above a file's that holds `agent-proc.config.ts`.
+ * Finds the directory at or above a file's that holds `asset-proc.config.ts`.
  *
  * @since 1.0.0
  */
@@ -160,7 +160,7 @@ export const findProjectRoot = Effect.fn("Cli.findProjectRoot")(function* (From:
 
 /**
  * Finds the CLI that a project installed: the `bin` of the nearest
- * `node_modules/@sorrell/agent-proc` at or above its root.
+ * `node_modules/asset-proc` at or above its root.
  *
  * @since 1.0.0
  */
@@ -172,15 +172,15 @@ export const findCli = Effect.fn("Cli.findCli")(function* (From: string, Node: s
     let Directory: string = Root;
     for (;;)
     {
-        const Manifest: string = PathService.join(Directory, "node_modules", "@sorrell", "agent-proc", "package.json");
+        const Manifest: string = PathService.join(Directory, "node_modules", "@sorrell", "asset-proc", "package.json");
         const Text: string | undefined = yield* Fs.readFileString(Manifest).pipe(Effect.orElseSucceed(() => undefined));
         if (Text !== undefined)
         {
             const Json = JSON.parse(Text) as { readonly bin?: string | { readonly [Name: string]: string } };
-            const Bin: string | undefined = typeof Json.bin === "string" ? Json.bin : Json.bin?.["agent-proc"];
+            const Bin: string | undefined = typeof Json.bin === "string" ? Json.bin : Json.bin?.["asset-proc"];
             if (Bin === undefined)
             {
-                return yield* new CliError({ reason: `${ Manifest } names no agent-proc bin.` });
+                return yield* new CliError({ reason: `${ Manifest } names no asset-proc bin.` });
             }
             return { bin: PathService.resolve(PathService.dirname(Manifest), Bin), node: Node, root: Root } satisfies Cli;
         }
@@ -188,7 +188,7 @@ export const findCli = Effect.fn("Cli.findCli")(function* (From: string, Node: s
         if (Parent === Directory)
         {
             return yield* new CliError({
-                reason: `@sorrell/agent-proc is not installed at or above ${ Root }. Run npm install --save-dev @sorrell/agent-proc there.`
+                reason: `asset-proc is not installed at or above ${ Root }. Run npm install --save-dev asset-proc there.`
             });
         }
         Directory = Parent;
@@ -208,7 +208,7 @@ export const runCli = Effect.fn("Cli.runCli")(function* (Found: Cli, Arguments: 
     {
         const Handle = yield* Spawner.spawn(ChildProcess.make(Found.node, [ Found.bin, ...Arguments ], {
             cwd: Found.root,
-            env: { AGENT_PROC_OUTPUT: "agent", NO_COLOR: "1" },
+            env: { ASSET_PROC_OUTPUT: "agent", NO_COLOR: "1" },
             extendEnv: true,
             stdin: "ignore"
         }));

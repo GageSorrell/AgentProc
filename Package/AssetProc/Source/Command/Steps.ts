@@ -1,9 +1,9 @@
 /**
- * `agent-proc steps`: describes the step types and output types of the
+ * `asset-proc steps`: describes the step, output, and verifier types of the
  * config, with a JSON Schema of each one's inputs, so that an agent can write
  * procedures that use them.
  *
- * @module @sorrell/agent-proc/Command/Steps
+ * @module asset-proc/Command/Steps
  *
  * @file      Steps.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -66,7 +66,7 @@ function InputLines(Inputs: Schema.Top): string
 }
 
 /**
- * Describes the step types and output types.
+ * Describes the step, output, and verifier types.
  */
 const RunSteps = Effect.fn("Steps.RunSteps")(function* ()
 {
@@ -82,6 +82,11 @@ const RunSteps = Effect.fn("Steps.RunSteps")(function* ()
         inputs: InputsSchema(Type.inputs),
         name: Type.name
     }));
+    const Verifiers = (Workspace.config.verifiers ?? []).map((Type) => ({
+        description: Type.description,
+        inputs: InputsSchema(Type.inputs),
+        name: Type.name
+    }));
     for (const Step of Workspace.config.steps)
     {
         yield* Ui.note(`${ Step.description }\n${ InputLines(Step.inputs) }`, `step: ${ Step.name }`);
@@ -90,10 +95,15 @@ const RunSteps = Effect.fn("Steps.RunSteps")(function* ()
     {
         yield* Ui.note(`${ Type.description }\n${ InputLines(Type.inputs) }`, `output: ${ Type.name }`);
     }
-    return Ui.succeeded(`${ Steps.length } step types and ${ Outputs.length } output types.`, {
+    for (const Type of Workspace.config.verifiers ?? [])
+    {
+        yield* Ui.note(`${ Type.description }\n\n${ InputLines(Type.inputs) }`, `verifier: ${ Type.name }`);
+    }
+    return Ui.succeeded(`${ Steps.length } step types, ${ Outputs.length } output types, and ${ Verifiers.length } verifier types.`, {
         agents: Object.keys(Workspace.config.agents ?? {}),
         outputs: Outputs,
-        steps: Steps
+        steps: Steps,
+        verifiers: Verifiers
     });
 });
 
@@ -103,15 +113,16 @@ const RunSteps = Effect.fn("Steps.RunSteps")(function* ()
  * @since 1.0.0
  */
 export const Steps = Command.make("steps", {
-    json: Flag.Boolean("json").pipe(Flag.withDefault(false), Flag.withDescription("Print the step types and output types as one line of JSON on stdout"))
-}, (Options) => Ui.session("agent-proc steps", RunSteps()).pipe(
+    json: Flag.Boolean("json").pipe(Flag.withDefault(false), Flag.withDescription("Print the step, output, and verifier types as one line of JSON on stdout"))
+}, (Options) => Ui.session("asset-proc steps", RunSteps()).pipe(
     Options.json ? Effect.provideService(OutputMode, "agent") : (Self) => Self
 )).pipe(
-    Command.withShortDescription("Describe the config's step types and output types"),
+    Command.withShortDescription("Describe the config's step, output, and verifier types"),
     Command.withDescription(paragraphs(
-        "Describes each step type and output type of the config, and its inputs.",
+        "Describes each step, output, and verifier type of the config, and its inputs.",
         "With --json, stdout is one line of JSON: { steps: [{ name, description, inputs, outputs }], outputs: [{ name, "
-            + "description, inputs }], agents, message, status }, where each `inputs` is a JSON Schema."
+            + "description, inputs }], verifiers: [{ name, description, inputs }], agents, message, status }, "
+            + "where each `inputs` is a JSON Schema."
     )),
-    Command.withExamples([ { command: "agent-proc steps --json", description: "Describe the step types for an agent" } ])
+    Command.withExamples([ { command: "asset-proc steps --json", description: "Describe the step types for an agent" } ])
 );

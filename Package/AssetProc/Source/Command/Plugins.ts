@@ -1,13 +1,13 @@
 /**
- * Finds AgentProc plugins: packages whose package.json has an
- * `agentProc.plugin` field, installed in `node_modules`, or named as a
+ * Finds AssetProc plugins: packages whose package.json has an
+ * `assetProc.plugin` field, installed in `node_modules`, or named as a
  * dependency of the nearest package.json.
  *
- * A plugin's module exports a function, named by `agentProc.export`, that
+ * A plugin's module exports a function, named by `assetProc.export`, that
  * takes no required arguments and returns the plugin's `steps` and
- * `outputs`, which `agent-proc init` spreads into the config.
+ * `outputs`, which `asset-proc init` spreads into the config.
  *
- * @module @sorrell/agent-proc/Command/Plugins
+ * @module asset-proc/Command/Plugins
  *
  * @file      Plugins.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -18,11 +18,11 @@
 import { Effect, FileSystem, Path } from "effect";
 
 /**
- * The name of the package that provides AgentProc itself.
+ * The name of the package that provides AssetProc itself.
  *
  * @since 1.0.0
  */
-export const CorePackage = "@sorrell/agent-proc";
+export const CorePackage = "asset-proc";
 
 /**
  * A plugin that was found.
@@ -66,23 +66,25 @@ export interface PackageInfo
 interface PackageJson
 {
     readonly name?: unknown;
-    readonly agentProc?: { readonly plugin?: unknown; readonly export?: unknown };
+    readonly assetProc?: { readonly plugin?: unknown; readonly export?: unknown };
     readonly dependencies?: { readonly [Name: string]: unknown };
     readonly devDependencies?: { readonly [Name: string]: unknown };
     readonly optionalDependencies?: { readonly [Name: string]: unknown };
     readonly peerDependencies?: { readonly [Name: string]: unknown };
 }
 
+/** The package prefixes that identify an Asset Proc plugin by name. */
+const PluginPackagePrefix = /^(?:@asset-proc\/plugin-|(?:@[^/]+\/)?asset-proc-plugin-)/u;
+
 /**
- * The name of the function that makes a plugin, by default: the PascalCase of
- * the package's name without its scope and an `agent-proc-plugin-` prefix,
- * such as `Unreal` for `@sorrell/agent-proc-plugin-unreal`.
+ * The default name of a plugin factory, formed by converting the package name
+ * to PascalCase after removing its plugin prefix and scope.
  *
  * @since 1.0.0
  */
 export function defaultExportName(PackageName: string): string
 {
-    const Base: string = PackageName.replace(/^@[^/]+\//u, "").replace(/^agent-proc-plugin-/u, "");
+    const Base: string = PackageName.replace(PluginPackagePrefix, "").replace(/^@[^/]+\//u, "");
     return Base.split(/[^A-Za-z0-9]+/u)
         .filter((Part: string) => Part !== "")
         .map((Part: string) => `${ Part.charAt(0).toUpperCase() }${ Part.slice(1) }`)
@@ -97,7 +99,7 @@ export function defaultExportName(PackageName: string): string
  */
 export function looksLikePlugin(PackageName: string): boolean
 {
-    return /(?:^|\/)agent-proc-plugin-/u.test(PackageName);
+    return PluginPackagePrefix.test(PackageName);
 }
 
 /**
@@ -236,13 +238,13 @@ export const detectPlugins = Effect.fn("Plugins.detectPlugins")(function* (From:
                 continue;
             }
             const Json: PackageJson | undefined = yield* ReadPackageJson(PathService.join(Directory, ...Name.split("/"), "package.json"));
-            if (typeof Json?.agentProc?.plugin !== "string")
+            if (typeof Json?.assetProc?.plugin !== "string")
             {
                 continue;
             }
             Plugins.set(Name, {
                 declared: Info.dependencies.includes(Name),
-                export: typeof Json.agentProc.export === "string" ? Json.agentProc.export : defaultExportName(Name),
+                export: typeof Json.assetProc.export === "string" ? Json.assetProc.export : defaultExportName(Name),
                 installed: true,
                 name: Name
             });

@@ -7,7 +7,7 @@
  * A file is text when its first 8000 bytes hold no NUL byte, which is the test
  * that git uses.
  *
- * @module @sorrell/agent-proc/Utility/Hash
+ * @module asset-proc/Utility/Hash
  *
  * @file      Hash.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

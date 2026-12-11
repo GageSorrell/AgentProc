@@ -1,7 +1,7 @@
 /**
  * A trivial test that shows the test harness runs Effect programs.
  *
- * @module @sorrell/agent-proc/Tests/Harness.test
+ * @module asset-proc/Tests/Harness.test
  *
  * @file      Harness.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

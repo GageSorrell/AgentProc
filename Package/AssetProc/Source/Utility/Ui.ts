@@ -12,7 +12,7 @@
  * stderr, without colors, symbols, or repainting, and a `session` that
  * succeeds prints its outcome as a single line of JSON on stdout.
  *
- * @module @sorrell/agent-proc/Utility/Ui
+ * @module asset-proc/Utility/Ui
  *
  * @file      Ui.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

@@ -2,7 +2,7 @@
  * The `mcp-tool` core step, which calls one tool of one of the procedure's MCP
  * servers.
  *
- * @module @sorrell/agent-proc/Step/Core/McpTool
+ * @module asset-proc/Step/Core/McpTool
  *
  * @file      McpTool.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

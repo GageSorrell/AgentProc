@@ -1,10 +1,10 @@
 /**
- * `agent-proc init`: writes `agent-proc.config.ts`, with the plugins that are
- * installed or named by the nearest package.json, and `agent-proc-env.d.ts`,
+ * `asset-proc init`: writes `asset-proc.config.ts`, with the plugins that are
+ * installed or named by the nearest package.json, and `asset-proc-env.d.ts`,
  * which registers the config so that procedures are typed by it. It offers to
  * install the packages that the config imports but that are missing.
  *
- * @module @sorrell/agent-proc/Command/Init
+ * @module asset-proc/Command/Init
  *
  * @file      Init.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -26,7 +26,7 @@ import { renderConfig, renderEnvironment, type DefaultAgent } from "./Scaffold.t
  *
  * @since 1.0.0
  */
-export const EnvironmentFileName = "agent-proc-env.d.ts";
+export const EnvironmentFileName = "asset-proc-env.d.ts";
 
 /**
  * What `init` takes from its flags.
@@ -91,7 +91,7 @@ const RunInit = Effect.fn("Init.RunInit")(function* (Options: InitOptions)
     if (Package.file === undefined)
     {
         yield* Ui.warn("There is no package.json here or above, so the packages that the config imports cannot be installed. "
-            + `Run ${ Ui.emphasize("npm init") } first, then ${ Ui.emphasize("agent-proc init --force") }.`);
+            + `Run ${ Ui.emphasize("npm init") } first, then ${ Ui.emphasize("asset-proc init --force") }.`);
     }
 
     /* The plugins to use. */
@@ -180,7 +180,7 @@ const RunInit = Effect.fn("Init.RunInit")(function* (Options: InitOptions)
         return Ui.warned(`Wrote the config, but it imports packages that are not installed. Run ${
             Ui.emphasize(`npm install --save-dev ${ Missing.join(" ") }`) }.`, Details);
     }
-    return Ui.succeeded(`Wrote the config. Run ${ Ui.emphasize("agent-proc new") } to make a procedure.`, Details);
+    return Ui.succeeded(`Wrote the config. Run ${ Ui.emphasize("asset-proc new") } to make a procedure.`, Details);
 });
 
 /**
@@ -205,7 +205,7 @@ export const Init = Command.make("init", {
         Flag.withDescription("A plugin package to use, which can be given more than once. Every plugin that is found by default.")
     ),
     yes: Flag.Boolean("yes").pipe(Flag.withDefault(false), Flag.withAlias("y"), Flag.withDescription("Accept the defaults without asking"))
-}, (Options) => Ui.session("agent-proc init", RunInit({
+}, (Options) => Ui.session("asset-proc init", RunInit({
     agent: Options.agent._tag === "Some" ? Options.agent.value : undefined,
     directory: Options.directory,
     force: Options.force,
@@ -213,15 +213,15 @@ export const Init = Command.make("init", {
     plugins: Options.plugin,
     yes: Options.yes
 }))).pipe(
-    Command.withShortDescription("Write agent-proc.config.ts, with the plugins that are installed"),
+    Command.withShortDescription("Write asset-proc.config.ts, with the plugins that are installed"),
     Command.withDescription(paragraphs(
-        "Writes agent-proc.config.ts and agent-proc-env.d.ts in the current directory. The config uses the core step types and "
-            + "output types, and those of each plugin: a package whose package.json has an agentProc.plugin field, that is "
+        "Writes asset-proc.config.ts and asset-proc-env.d.ts in the current directory. The config uses the core step types and "
+            + "output and verifier types, and those of each plugin: a package whose package.json has an assetProc.plugin field, that is "
             + "installed or named by the nearest package.json.",
         "Packages that the config imports but that are missing are installed with npm when you agree, or with --install."
     )),
     Command.withExamples([
-        { command: "agent-proc init", description: "Choose plugins and the default agent, then write the config" },
-        { command: "agent-proc init --yes --install", description: "Use every plugin found, and install what is missing" }
+        { command: "asset-proc init", description: "Choose plugins and the default agent, then write the config" },
+        { command: "asset-proc init --yes --install", description: "Use every plugin found, and install what is missing" }
     ])
 );

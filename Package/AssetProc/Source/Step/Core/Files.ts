@@ -9,13 +9,13 @@
  *
  * Programs are told where to write through environment variables:
  *
- * - `AGENT_PROC_OUTPUTS`: a JSON object of absolute paths, by output name
- * - `AGENT_PROC_OUTPUT_<NAME>`: the absolute path of one output, whose name is
+ * - `ASSET_PROC_OUTPUTS`: a JSON object of absolute paths, by output name
+ * - `ASSET_PROC_OUTPUT_<NAME>`: the absolute path of one output, whose name is
  *   upper-cased with each run of other characters replaced by `_`
- * - `AGENT_PROC_WORK_DIRECTORY`, `AGENT_PROC_PROCEDURE_DIRECTORY`,
- *   `AGENT_PROC_PROJECT_ROOT`, and `AGENT_PROC_STEP`
+ * - `ASSET_PROC_WORK_DIRECTORY`, `ASSET_PROC_PROCEDURE_DIRECTORY`,
+ *   `ASSET_PROC_PROJECT_ROOT`, and `ASSET_PROC_STEP`
  *
- * @module @sorrell/agent-proc/Step/Core/Files
+ * @module asset-proc/Step/Core/Files
  *
  * @file      Files.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -148,7 +148,7 @@ export const placeFiles = Effect.fn("Files.placeFiles")(function* (
  */
 export function outputVariable(Name: string): string
 {
-    return `AGENT_PROC_OUTPUT_${ Name.toUpperCase().replace(/[^A-Z0-9]+/gu, "_") }`;
+    return `ASSET_PROC_OUTPUT_${ Name.toUpperCase().replace(/[^A-Z0-9]+/gu, "_") }`;
 }
 
 /**
@@ -159,12 +159,12 @@ export function outputVariable(Name: string): string
 export function outputEnvironment(Files: ReadonlyArray<PlacedFile>, Context: StepContext): { [Name: string]: string }
 {
     return {
-        AGENT_PROC_OUTPUTS: JSON.stringify(Object.fromEntries(Files.map((File) => [ File.name, File.path ]))),
+        ASSET_PROC_OUTPUTS: JSON.stringify(Object.fromEntries(Files.map((File) => [ File.name, File.path ]))),
         ...Object.fromEntries(Files.map((File) => [ outputVariable(File.name), File.path ])),
-        AGENT_PROC_WORK_DIRECTORY: Context.workDirectory,
-        AGENT_PROC_PROCEDURE_DIRECTORY: Context.procedure.directory,
-        AGENT_PROC_PROJECT_ROOT: Context.project.root,
-        AGENT_PROC_STEP: Context.step.id
+        ASSET_PROC_WORK_DIRECTORY: Context.workDirectory,
+        ASSET_PROC_PROCEDURE_DIRECTORY: Context.procedure.directory,
+        ASSET_PROC_PROJECT_ROOT: Context.project.root,
+        ASSET_PROC_STEP: Context.step.id
     };
 }
 

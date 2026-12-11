@@ -1,7 +1,7 @@
 /**
- * The Vitest configuration of `@sorrell/agent-proc-plugin-unreal`.
+ * The Vitest configuration of `@asset-proc/plugin-unreal`.
  *
- * @module @sorrell/agent-proc-plugin-unreal/vitest.config
+ * @module @asset-proc/plugin-unreal/vitest.config
  *
  * @file      vitest.config.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -14,7 +14,7 @@ import { defineProject } from "vitest/config";
 export default defineProject({
     test:
     {
-        name: "@sorrell/agent-proc-plugin-unreal",
+        name: "@asset-proc/plugin-unreal",
         include: [ "Tests/**/*.test.ts" ]
     }
 });

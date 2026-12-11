@@ -1,7 +1,7 @@
 /**
- * The public API of `@sorrell/agent-proc`.
+ * The public API of `asset-proc`.
  *
- * @module @sorrell/agent-proc
+ * @module asset-proc
  *
  * @file      Index.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -54,6 +54,16 @@ export {
     type ProcedureInputs,
     type References
 } from "./Procedure/Inputs.ts";
+export {
+    baselineFromHistory,
+    Baselines,
+    baselinesFor,
+    BaselineStoreError,
+    makeHistoryBaselines,
+    makeStateBaselines,
+    type HistoryBaselinesOptions,
+    type RecordDetails
+} from "./Engine/Baselines.ts";
 export { build, type BuildEntry, type BuildOptions, type BuildStatus } from "./Engine/Build.ts";
 export { findFiles } from "./Engine/Glob.ts";
 export {
@@ -86,6 +96,7 @@ export {
     type StepServicesWithoutMode
 } from "./Engine/Run.ts";
 export * as State from "./Engine/State.ts";
+export * as Verification from "./Engine/Verification.ts";
 export {
     IssueSource,
     validateConfig,
@@ -168,20 +179,26 @@ export * as Hash from "./Utility/Hash.ts";
 export {
     CoreVerifiers,
     DefaultsType,
+    DefaultVerifierTimeout,
     defineVerifierType,
     isVerifierTypeDefinition,
     isVerifyDefaults,
+    OutputsVerifierType,
+    TimeoutProperty,
     Verify,
     VerifierError,
     VerifierInstanceSchema,
+    verifierTimeout,
     VerifyOutcome,
     type AnyVerifierTypeDefinition,
     type CheckContext,
+    type FunctionVerifierContext,
     type Json,
     type RecordContext,
     type RecordedOutput,
     type VerifierInstance,
     type VerifierInstanceOf,
+    type VerifierTimeout,
     type VerifierTypeDefinition,
     type VerifierTypeOptions,
     type VerifyDefaults

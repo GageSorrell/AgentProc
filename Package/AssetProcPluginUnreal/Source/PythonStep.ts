@@ -1,13 +1,13 @@
 /**
  * The `unreal-python` step, which runs a Python script, or inline code, inside
- * Unreal Editor through `AgentProcToolset::ExecutePython`, where it can use
+ * Unreal Editor through `AssetProcToolset::ExecutePython`, where it can use
  * the `unreal` module.
  *
- * The code runs after a line that defines `AGENT_PROC`, a dict of the step's
+ * The code runs after a line that defines `ASSET_PROC`, a dict of the step's
  * `arguments`, the path of each of its file outputs (`outputs`), its ID
  * (`step`), and the procedure's `id`, `name` and `directory`.
  *
- * @module @sorrell/agent-proc-plugin-unreal/PythonStep
+ * @module @asset-proc/plugin-unreal/PythonStep
  *
  * @file      PythonStep.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -15,7 +15,7 @@
  * @license   MIT
  */
 
-import { defineStep, Execute, Files, StepFailedError, StepOutput, Validate, type StepIssue } from "@sorrell/agent-proc";
+import { defineStep, Execute, Files, StepFailedError, StepOutput, Validate, type StepIssue } from "asset-proc";
 import { Effect, FileSystem, Path, Result, Schema } from "effect";
 import type { Connection } from "./Connection.ts";
 
@@ -33,14 +33,14 @@ export const DefaultPythonTimeout = 600;
 const Executed = Schema.Struct({ result: Schema.optionalKey(Schema.String), output: Schema.optionalKey(Schema.String) });
 
 /**
- * The line that defines `AGENT_PROC` before the step's code. A JSON string is
+ * The line that defines `ASSET_PROC` before the step's code. A JSON string is
  * a valid Python string literal, so the JSON is embedded as one.
  *
  * @since 1.0.0
  */
 export function pythonPrelude(Values: { readonly [Name: string]: unknown }): string
 {
-    return `import json as _agent_proc_json\nAGENT_PROC = _agent_proc_json.loads(${ JSON.stringify(JSON.stringify(Values)) })\ndel _agent_proc_json\n`;
+    return `import json as _asset_proc_json\nASSET_PROC = _asset_proc_json.loads(${ JSON.stringify(JSON.stringify(Values)) })\ndel _asset_proc_json\n`;
 }
 
 /**
@@ -53,13 +53,13 @@ export function makePythonStep(Link: Connection)
     return defineStep({
         name: "unreal-python",
         description: "Runs a Python script, or inline code, inside Unreal Editor, where it can use the unreal module. "
-            + "AGENT_PROC holds its arguments and the paths of its file outputs.",
+            + "ASSET_PROC holds its arguments and the paths of its file outputs.",
         inputs: Schema.Struct({
             script: Schema.optionalKey(Schema.String.check(Validate.extension(".py"), Validate.fileExists())
                 .annotate({ description: "The script, relative to the procedure file." })),
             code: Schema.optionalKey(Schema.NonEmptyString.annotate({ description: "Code to run instead of a script." })),
             arguments: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)
-                .annotate({ description: "Values that the code reads as AGENT_PROC[\"arguments\"]." })),
+                .annotate({ description: "Values that the code reads as ASSET_PROC[\"arguments\"]." })),
             files: Schema.optionalKey(Files.ProgramFiles
                 .annotate({ description: "The files the code writes, by output name. Each becomes a file output." })),
             timeout: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))
@@ -125,10 +125,10 @@ export function makePythonStep(Link: Connection)
                     "",
                     "import unreal",
                     "",
-                    "# AGENT_PROC holds the step's arguments, and the path of each of its file outputs.",
-                    "unreal.log(f\"AgentProc step {AGENT_PROC['step']} of {AGENT_PROC['procedure']['name']}\")",
+                    "# ASSET_PROC holds the step's arguments, and the path of each of its file outputs.",
+                    "unreal.log(f\"AssetProc step {ASSET_PROC['step']} of {ASSET_PROC['procedure']['name']}\")",
                     "",
-                    "for name, path in AGENT_PROC[\"outputs\"].items():",
+                    "for name, path in ASSET_PROC[\"outputs\"].items():",
                     "    with open(path, \"w\", encoding=\"utf-8\") as file:",
                     "        file.write(f\"{name}\\n\")",
                     ""

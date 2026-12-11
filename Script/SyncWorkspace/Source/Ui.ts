@@ -2,7 +2,7 @@
  * Progress output: clack spinners in a terminal, and plain lines on stderr when
  * the output is captured, such as when an agent runs the script.
  *
- * @module agent-proc-sync-workspace/Ui
+ * @module asset-proc-sync-workspace/Ui
  *
  * @file      Ui.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -15,10 +15,10 @@ import { Effect, Exit } from "effect";
 
 /**
  * Whether the output is shown in a terminal, rather than captured.  The
- * `AGENT_PROC_OUTPUT` environment variable overrides the detection.
+ * `ASSET_PROC_OUTPUT` environment variable overrides the detection.
  */
-const Interactive = process.env["AGENT_PROC_OUTPUT"] === "human"
-    || (process.env["AGENT_PROC_OUTPUT"] !== "agent" && process.stdout.isTTY);
+const Interactive = process.env["ASSET_PROC_OUTPUT"] === "human"
+    || (process.env["ASSET_PROC_OUTPUT"] !== "agent" && process.stdout.isTTY);
 
 /** Writes one plain `Label: Message` line to stderr. */
 const WriteLine = (Label: string, Message: string): void =>

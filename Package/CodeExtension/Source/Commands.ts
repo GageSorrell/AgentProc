@@ -1,8 +1,8 @@
 /**
- * The extension's commands, which run the agent-proc CLI in an integrated
+ * The extension's commands, which run the asset-proc CLI in an integrated
  * terminal, and its CodeLens of Build and Dry Run on each procedure.
  *
- * @module agent-proc-vscode/Commands
+ * @module asset-proc-vscode/Commands
  *
  * @file      Commands.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -21,7 +21,7 @@ import { findDefaultExport } from "./Ranges.ts";
  *
  * @since 1.0.0
  */
-export const TerminalName = "AgentProc";
+export const TerminalName = "AssetProc";
 
 /**
  * An argument, quoted for the terminal's shell when it needs to be.
@@ -34,7 +34,7 @@ export function shellQuote(Argument: string): string
 }
 
 /**
- * The directory at or above a file's that holds `agent-proc.config.ts`, or the
+ * The directory at or above a file's that holds `asset-proc.config.ts`, or the
  * file's workspace folder.
  */
 async function ProjectRoot(Uri: Vscode.Uri | undefined): Promise<Vscode.Uri | undefined>
@@ -71,7 +71,7 @@ export function runInTerminal(Directory: Vscode.Uri, Arguments: ReadonlyArray<st
     const Existing = Vscode.window.terminals.find((Terminal: Vscode.Terminal) => Terminal.name === TerminalName && Terminal.exitStatus === undefined);
     const Terminal: Vscode.Terminal = Existing ?? Vscode.window.createTerminal({ cwd: Directory, name: TerminalName });
     Terminal.show(true);
-    const Command: string = [ "npx", "agent-proc", ...Arguments ].map(shellQuote).join(" ");
+    const Command: string = [ "npx", "asset-proc", ...Arguments ].map(shellQuote).join(" ");
     if (Existing !== undefined)
     {
         Terminal.sendText(`cd ${ shellQuote(Directory.fsPath) }`);
@@ -109,23 +109,23 @@ export interface BuildOptions
 export function registerCommands(Context: Vscode.ExtensionContext, Validate: () => Promise<void>): void
 {
     Context.subscriptions.push(
-        Vscode.commands.registerCommand("agentProc.init", async () =>
+        Vscode.commands.registerCommand("assetProc.init", async () =>
         {
             const Folder = Vscode.workspace.workspaceFolders?.[0];
             if (Folder === undefined)
             {
-                await Vscode.window.showWarningMessage("Open a folder to make an AgentProc project in.");
+                await Vscode.window.showWarningMessage("Open a folder to make an AssetProc project in.");
                 return;
             }
             runInTerminal(Folder.uri, [ "init" ]);
         }),
-        Vscode.commands.registerCommand("agentProc.newProcedure", async (Target?: Vscode.Uri) =>
+        Vscode.commands.registerCommand("assetProc.newProcedure", async (Target?: Vscode.Uri) =>
         {
             const From: Vscode.Uri | undefined = Target ?? Vscode.window.activeTextEditor?.document.uri;
             const Root: Vscode.Uri | undefined = await ProjectRoot(From);
             if (Root === undefined)
             {
-                await Vscode.window.showWarningMessage("Open a folder with an agent-proc.config.ts, or run AgentProc: Init first.");
+                await Vscode.window.showWarningMessage("Open a folder with an asset-proc.config.ts, or run AssetProc: Init first.");
                 return;
             }
             let Directory: Vscode.Uri | undefined = Target;
@@ -144,14 +144,14 @@ export function registerCommands(Context: Vscode.ExtensionContext, Validate: () 
             }
             runInTerminal(Root, [ "new", Name.trim(), ...Directory === undefined ? [] : [ "--directory", Relative(Root, Directory) || "." ] ]);
         }),
-        Vscode.commands.registerCommand("agentProc.build", async (Target?: Vscode.Uri, Options?: BuildOptions) =>
+        Vscode.commands.registerCommand("assetProc.build", async (Target?: Vscode.Uri, Options?: BuildOptions) =>
         {
             const Active: Vscode.Uri | undefined = Vscode.window.activeTextEditor?.document.uri;
             const File: Vscode.Uri | undefined = Target ?? (Active !== undefined && isProcedureFile(Active.fsPath) ? Active : undefined);
             const Root: Vscode.Uri | undefined = await ProjectRoot(File);
             if (Root === undefined)
             {
-                await Vscode.window.showWarningMessage("There is no agent-proc.config.ts to build from.");
+                await Vscode.window.showWarningMessage("There is no asset-proc.config.ts to build from.");
                 return;
             }
             if (File !== undefined)
@@ -165,7 +165,7 @@ export function registerCommands(Context: Vscode.ExtensionContext, Validate: () 
                 ...Options?.force === true ? [ "--force" ] : []
             ]);
         }),
-        Vscode.commands.registerCommand("agentProc.validate", Validate)
+        Vscode.commands.registerCommand("assetProc.validate", Validate)
     );
 }
 
@@ -191,9 +191,9 @@ export class ProcedureCodeLens implements Vscode.CodeLensProvider
         const Start: number = Export.anchor.getStart(Source);
         const Range = new Vscode.Range(Document.positionAt(Start), Document.positionAt(Export.anchor.getEnd()));
         return [
-            new Vscode.CodeLens(Range, { arguments: [ Document.uri ], command: "agentProc.build", title: "$(play) Build" }),
-            new Vscode.CodeLens(Range, { arguments: [ Document.uri, { dryRun: true } ], command: "agentProc.build", title: "$(eye) Dry Run" }),
-            new Vscode.CodeLens(Range, { arguments: [ Document.uri, { force: true } ], command: "agentProc.build", title: "$(refresh) Rebuild" })
+            new Vscode.CodeLens(Range, { arguments: [ Document.uri ], command: "assetProc.build", title: "$(play) Build" }),
+            new Vscode.CodeLens(Range, { arguments: [ Document.uri, { dryRun: true } ], command: "assetProc.build", title: "$(eye) Dry Run" }),
+            new Vscode.CodeLens(Range, { arguments: [ Document.uri, { force: true } ], command: "assetProc.build", title: "$(refresh) Rebuild" })
         ];
     }
 }

@@ -4,7 +4,7 @@
  * that suits it, with the schema's checks run on each answer. Values given on
  * the command line, as `--set name=value`, are decoded the same way.
  *
- * @module @sorrell/agent-proc/Command/Fields
+ * @module asset-proc/Command/Fields
  *
  * @file      Fields.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

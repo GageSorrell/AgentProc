@@ -1,8 +1,8 @@
 {
-  "name": "@sorrell/agent-proc-plugin-unreal",
+  "name": "@asset-proc/plugin-unreal",
   "version": "1.0.0-alpha.1",
   "private": false,
-  "description": "AgentProc steps and output types for Unreal Engine: import assets and place groups of actors through the AgentProc editor plugin.",
+  "description": "AssetProc steps and output types for Unreal Engine: import assets and place groups of actors through the AssetProc editor plugin.",
   "license": "MIT",
   "author": "Gage Sorrell <gage@sorrell.sh>",
   "type": "module",
@@ -16,7 +16,7 @@
   "files": [
     "Distribution"
   ],
-  "agentProc": {
+  "assetProc": {
     "plugin": "./Distribution/Index.js"
   },
   "scripts": {
@@ -25,8 +25,8 @@
     "test": "vitest run"
   },
   "keywords": [
-    "agent-proc",
-    "agent-proc-plugin",
+    "asset-proc",
+    "asset-proc-plugin",
     "unreal",
     "unreal-engine",
     "mcp",
@@ -35,13 +35,13 @@
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "effect": "^4.0.0-rc.117"
+    "effect": "^4.2.1"
   },
   "peerDependencies": {
-    "@sorrell/agent-proc": "^1.0.0-alpha.1"
+    "asset-proc": "^1.0.0-alpha.1"
   },
   "devDependencies": {
-    "@effect/platform-node": "^4.0.0-rc.117",
-    "@sorrell/agent-proc": "^1.0.0-alpha.1"
+    "@effect/platform-node": "^4.2.1",
+    "asset-proc": "^1.0.0-alpha.1"
   }
 }

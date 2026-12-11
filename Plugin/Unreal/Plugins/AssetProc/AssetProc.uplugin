@@ -2,8 +2,8 @@
 	"FileVersion": 3,
 	"Version": 1,
 	"VersionName": "1.0.0-alpha.1",
-	"FriendlyName": "AgentProc",
-	"Description": "Builds assets and groups of actors from AgentProc procedures, exposes the AgentProc toolset to agents over the editor's MCP server, and shows the actor groups that procedures placed.",
+	"FriendlyName": "AssetProc",
+	"Description": "Builds assets and groups of actors from AssetProc procedures, exposes the AssetProc toolset to agents over the editor's MCP server, shows the actor groups that procedures placed, and lets a project write static UFUNCTIONs that verify a procedure's outputs.",
 	"Category": "Editor",
 	"CreatedBy": "Gage Sorrell",
 	"CreatedByURL": "",
@@ -14,10 +14,15 @@
 	"IsBetaVersion": true,
 	"IsExperimentalVersion": false,
 	"Installed": false,
-	"EditorOnly": true,
+	"EditorOnly": false,
 	"Modules": [
 		{
-			"Name": "AgentProcEditor",
+			"Name": "AssetProc",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "AssetProcEditor",
 			"Type": "Editor",
 			"LoadingPhase": "PostEngineInit",
 			"TargetAllowList": [
@@ -28,15 +33,24 @@
 	"Plugins": [
 		{
 			"Name": "ToolsetRegistry",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
 		},
 		{
 			"Name": "ModelContextProtocol",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
 		},
 		{
 			"Name": "PythonScriptPlugin",
-			"Enabled": true
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
 		}
 	]
 }

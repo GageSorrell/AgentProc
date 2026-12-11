@@ -1,15 +1,15 @@
 /**
- * Tags, placements, and grouping of the actors that AgentProc procedures place.
+ * Tags, placements, and grouping of the actors that AssetProc procedures place.
  *
- * @module agent-proc-monorepo/AgentProcEditor/Private/AgentProcActorGroups
+ * @module asset-proc-monorepo/AssetProcEditor/Private/AssetProcActorGroups
  *
- * @file      AgentProcActorGroups.cpp
+ * @file      AssetProcActorGroups.cpp
  * @author    Gage Sorrell <gage@sorrell.sh>
  * @copyright (c) 2026 Gage Sorrell
  * @license   MIT
  */
 
-#include "AgentProcActorGroups.h"
+#include "AssetProcActorGroups.h"
 
 #include "Dom/JsonObject.h"
 #include "Engine/Level.h"
@@ -22,11 +22,11 @@
 #include "Serialization/JsonWriter.h"
 #include "UObject/Package.h"
 
-namespace AgentProc
+namespace AssetProc
 {
-	const TCHAR* const ProcedureTagPrefix = TEXT("AgentProc.Procedure:");
-	const TCHAR* const GroupTagPrefix = TEXT("AgentProc.Group:");
-	const TCHAR* const RootFolder = TEXT("AgentProc");
+	const TCHAR* const ProcedureTagPrefix = TEXT("AssetProc.Procedure:");
+	const TCHAR* const GroupTagPrefix = TEXT("AssetProc.Group:");
+	const TCHAR* const RootFolder = TEXT("AssetProc");
 
 	namespace
 	{

@@ -3,7 +3,7 @@
  * entries run in order, and the step instances in a nested array run
  * concurrently. Arrays nest one level deep.
  *
- * @module @sorrell/agent-proc/Procedure/Strategy
+ * @module asset-proc/Procedure/Strategy
  *
  * @file      Strategy.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -29,7 +29,7 @@ export interface StepInstance
 
     /**
      * Where to write each file output, by output name. File outputs without a
-     * path are written to `.agent-proc/work/<procedure>/<step>/`.
+     * path are written to `.asset-proc/work/<procedure>/<step>/`.
      */
     readonly outputs?: { readonly [Name: string]: { readonly path: string } };
 }

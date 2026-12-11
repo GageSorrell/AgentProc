@@ -1,10 +1,10 @@
 /**
- * Regenerates `Plugin/Unreal/AgentProcDev.code-workspace` with Unreal's
+ * Regenerates `Plugin/Unreal/AssetProcDev.code-workspace` with Unreal's
  * `GenerateProjectFiles.bat`, then ports its launch configurations, and the
  * build tasks that they run before launching, into the monorepo root's
- * `AgentProc.code-workspace`.
+ * `AssetProc.code-workspace`.
  *
- * @module agent-proc-sync-workspace/SyncWorkspace
+ * @module asset-proc-sync-workspace/SyncWorkspace
  *
  * @file      SyncWorkspace.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -19,13 +19,13 @@ import { Intro, Note, Outro, WithSpinner } from "./Ui.ts";
 import { IsJsonObject, type JsonObject, MergeGenerated, ParseConfigurationObject } from "./CodeWorkspace.ts";
 
 /** The path of the Unreal project, relative to the monorepo root. */
-const UprojectRelativePath = "Plugin/Unreal/AgentProcDev.uproject";
+const UprojectRelativePath = "Plugin/Unreal/AssetProcDev.uproject";
 
 /** The path of the code workspace file that Unreal generates, relative to the monorepo root. */
-const GeneratedRelativePath = "Plugin/Unreal/AgentProcDev.code-workspace";
+const GeneratedRelativePath = "Plugin/Unreal/AssetProcDev.code-workspace";
 
 /** The path of the monorepo root's code workspace file, relative to the monorepo root. */
-const RootWorkspaceRelativePath = "AgentProc.code-workspace";
+const RootWorkspaceRelativePath = "AssetProc.code-workspace";
 
 /**
  * Raised when a file that the script depends on does not exist.
@@ -225,7 +225,7 @@ const ListNames = (Items: ReadonlyArray<JsonObject>, Key: string): string =>
     Items.map((Item: JsonObject) => `  ${ String(Item[Key]) }`).join("\n");
 
 /**
- * Regenerates the AgentProcDev code workspace file, then ports its launch
+ * Regenerates the AssetProcDev code workspace file, then ports its launch
  * configurations into the root code workspace file of the monorepo at
  * `Root`.
  *
@@ -242,14 +242,14 @@ export const SyncWorkspace = Effect.fn("SyncWorkspace")(function* (Root: string)
 
     yield* Intro("unreal:sync");
 
-    yield* RequireFile(UprojectPath, "The AgentProcDev Unreal project");
+    yield* RequireFile(UprojectPath, "The AssetProcDev Unreal project");
     yield* RequireFile(RootWorkspacePath, "The monorepo's code workspace file");
 
     const BuildDirectory = yield* ReadEngineAssociation(UprojectPath).pipe(
         Effect.flatMap(FindUnrealBuild),
         WithSpinner({
-            failure: "Could not find the Unreal Engine build that AgentProcDev.uproject uses",
-            start: "Finding the Unreal Engine build that AgentProcDev.uproject uses",
+            failure: "Could not find the Unreal Engine build that AssetProcDev.uproject uses",
+            start: "Finding the Unreal Engine build that AssetProcDev.uproject uses",
             success: (Directory: string) => `Found the Unreal Engine build at ${ Directory }`
         })
     );

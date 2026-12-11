@@ -1,7 +1,13 @@
 {
+    "cSpell.words": [
+        "cppvsdbg",
+        "natvis",
+        "uproject",
+        "waitmutex"
+    ],
     "editor.codeActionsOnSave": { },
     "eslint.options": {
-        "overrideConfigFile": "/AgentProc/eslint.config.js"
+        "overrideConfigFile": "/AssetProc/eslint.config.js"
     },
     "eslint.enable": true,
     "eslint.nodePath": "node_modules",

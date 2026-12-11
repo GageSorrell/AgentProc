@@ -5,7 +5,7 @@
  * names start with `.`, and Unreal Engine's generated directories are not
  * searched.
  *
- * @module @sorrell/agent-proc/Engine/Glob
+ * @module asset-proc/Engine/Glob
  *
  * @file      Glob.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

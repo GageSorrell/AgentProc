@@ -1,9 +1,9 @@
 /**
- * Writes the TypeScript of the files that `agent-proc init` and
- * `agent-proc new` create: the config, the `Register` augmentation, and
+ * Writes the TypeScript of the files that `asset-proc init` and
+ * `asset-proc new` create: the config, the `Register` augmentation, and
  * procedure files.
  *
- * @module @sorrell/agent-proc/Command/Scaffold
+ * @module asset-proc/Command/Scaffold
  *
  * @file      Scaffold.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -35,7 +35,7 @@ export interface ConfigPlan
 }
 
 /**
- * The text of `agent-proc.config.ts`.
+ * The text of `asset-proc.config.ts`.
  *
  * @since 1.0.0
  */
@@ -46,22 +46,27 @@ export function renderConfig(Plan: ConfigPlan): string
     const Instance = (Plugin: Pick<DetectedPlugin, "export">): string => `${ Plugin.export }Plugin`;
     const Lines: Array<string> = [
         "/**",
-        " * The AgentProc config: the step types and output types that procedures may",
-        " * use, and the agents that run prompt steps.",
+        " * The AssetProc config registers step, output and verifier types, and the",
+        " * agents that run prompt steps.",
         " */",
         "",
-        `import { ClaudeCode, Codex, CoreOutputs, CoreSteps, defineConfig } from "${ CorePackage }";`,
+        `import { ClaudeCode, Codex, CoreOutputs, CoreSteps, CoreVerifiers, defineConfig } from "${ CorePackage }";`,
         ...Plan.plugins.map((Plugin) => `import { ${ Plugin.export } } from "${ Plugin.name }";`),
         ""
     ];
     if (Plan.plugins.length > 0)
     {
-        Lines.push(...Plan.plugins.map((Plugin) => `const ${ Instance(Plugin) } = ${ Plugin.export }();`), "");
+        Lines.push(
+            "const PluginDefaults = { verifiers: [] as const };",
+            ...Plan.plugins.map((Plugin) => `const ${ Instance(Plugin) } = { ...PluginDefaults, ...${ Plugin.export }() };`),
+            ""
+        );
     }
     Lines.push(
         "export default defineConfig({",
         `    steps: [ ...CoreSteps${ Plan.plugins.map((Plugin) => `, ...${ Instance(Plugin) }.steps`).join("") } ],`,
         `    outputs: [ ...CoreOutputs${ Plan.plugins.map((Plugin) => `, ...${ Instance(Plugin) }.outputs`).join("") } ],`,
+        `    verifiers: [ ...CoreVerifiers${ Plan.plugins.map((Plugin) => `, ...${ Instance(Plugin) }.verifiers`).join("") } ],`,
         "    agents: {",
         `        default: ${ Runtime(Plan.defaultAgent) },`,
         `        ${ Other }: ${ Runtime(Other) }`,
@@ -73,7 +78,7 @@ export function renderConfig(Plan: ConfigPlan): string
 }
 
 /**
- * The text of `agent-proc-env.d.ts`, which registers the config so that
+ * The text of `asset-proc-env.d.ts`, which registers the config so that
  * procedures are typed by it.
  *
  * @since 1.0.0
@@ -82,11 +87,11 @@ export function renderEnvironment(): string
 {
     return [
         "/**",
-        " * Registers the AgentProc config, so that procedures are typed by its step",
+        " * Registers the AssetProc config, so that procedures are typed by its step",
         " * types, output types, and agents.",
         " */",
         "",
-        "import type Config from \"./agent-proc.config.ts\";",
+        "import type Config from \"./asset-proc.config.ts\";",
         "",
         `declare module "${ CorePackage }"`,
         "{",

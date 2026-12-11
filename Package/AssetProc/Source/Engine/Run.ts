@@ -6,11 +6,11 @@
  * outputs are handled by their output types.
  *
  * Each step's log is written to
- * `.agent-proc/logs/<procedure>/<run>/<step>.log`, and the outputs' log to
+ * `.asset-proc/logs/<procedure>/<run>/<step>.log`, and the outputs' log to
  * `outputs.log` beside it. A dry run writes nothing, and collects what each
  * step would do.
  *
- * @module @sorrell/agent-proc/Engine/Run
+ * @module asset-proc/Engine/Run
  *
  * @file      Run.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -18,19 +18,25 @@
  * @license   MIT
  */
 
+import { randomUUID } from "node:crypto";
 import { Cause, Clock, Effect, Exit, FileSystem, Layer, Option, Path, Result, Schema } from "effect";
+import type { RunStep } from "../History/RunRecord.ts";
 import type { AnyOutputTypeDefinition, OutputContext } from "../Procedure/Output.ts";
 import { OutputFailedError } from "../Procedure/Output.ts";
 import * as Ref from "../Procedure/Ref.ts";
 import * as Strategy from "../Procedure/Strategy.ts";
 import type { StepInstance } from "../Procedure/Strategy.ts";
+import { PromptStep } from "../Step/Core/Prompt.ts";
 import { ExecutionMode, type Intent } from "../Step/ExecutionMode.ts";
 import type { StepContext, StepServices } from "../Step/StepContext.ts";
 import { resolveOutputs, type AnyStepDefinition } from "../Step/StepDefinition.ts";
 import { StepFailedError } from "../Step/StepError.ts";
 import { isPathOutput, type StepOutputs } from "../Step/StepOutput.ts";
 import { asCodec, procedureContext, StateDirectoryName, type LoadedProcedure, type Project } from "./Project.ts";
+import { historyEnabled, prepareRunHistory } from "./RunHistory.ts";
+import { fingerprint, type Fingerprint, type VerifierBaseline } from "./State.ts";
 import { validateProcedure, type ValidationIssue } from "./Validate.ts";
+import { effectiveVerifiers, recordVerifiers } from "./Verification.ts";
 
 /**
  * A procedure has errors, so it was not run.
@@ -119,6 +125,12 @@ export interface RunResult
 
     /** The directory that holds the run's logs. Nothing is written there in a dry run. */
     readonly logDirectory: string;
+
+    /** Verifier baselines collected for a build or a history-enabled run. */
+    readonly verification?: {
+        readonly builtAt: number;
+        readonly verifiers: ReadonlyArray<VerifierBaseline>;
+    };
 }
 
 /**
@@ -132,8 +144,17 @@ export interface RunOptions
     /** Whether to only collect what each step would do. */
     readonly dryRun?: boolean;
 
-    /** The run's ID, which names its log directory. One is made from the time by default. */
+    /** The run's ID, which names its log directory. History-enabled runs default to a UUID. */
     readonly runId?: string;
+
+    /** Whether the build was forced. */
+    readonly forced?: boolean;
+
+    /** The build's pre-run fingerprint, when already available. */
+    readonly fingerprint?: Fingerprint;
+
+    /** Receives nonfatal history and verifier warnings. */
+    readonly onWarning?: (Message: string) => void;
 }
 
 /**
@@ -168,6 +189,12 @@ function LogText(Lines: ReadonlyArray<string>): string
 function Json(Value: unknown): string
 {
     return JSON.stringify(Value, null, 2) ?? "undefined";
+}
+
+function RunStatus(Outcome: Exit.Exit<unknown, unknown>): "succeeded" | "failed" | "interrupted"
+{
+    if (Exit.isSuccess(Outcome)) return "succeeded";
+    return Cause.hasInterruptsOnly(Outcome.cause) ? "interrupted" : "failed";
 }
 
 /**
@@ -214,7 +241,17 @@ export const runProcedure = Effect.fn("Engine.runProcedure")(function* (
         });
     }
 
-    const RunId: string = Options.runId ?? makeRunId(yield* Clock.currentTimeMillis);
+    const OnWarning = Options.onWarning;
+    const Warn = (Message: string): Effect.Effect<void> => OnWarning === undefined
+        ? Effect.logWarning(`${ Loaded.id }: ${ Message }`)
+        : Effect.sync(() => OnWarning(Message));
+    const KeepHistory = !DryRun && (yield* historyEnabled(Project).pipe(Effect.catch((Error) =>
+        Warn(`Could not check generation history settings: ${ Error.message }`).pipe(Effect.as(false))
+    )));
+    const Print = DryRun ? undefined : Options.fingerprint ?? (KeepHistory ? yield* fingerprint(Project, Loaded) : undefined);
+    const RecordHistory = KeepHistory && Print !== undefined ? yield* prepareRunHistory(Project, Loaded, Print, Warn) : undefined;
+    const StartedAt = yield* Clock.currentTimeMillis;
+    const RunId = Options.runId ?? (KeepHistory ? randomUUID() : makeRunId(StartedAt));
     const ProcedurePath: ReadonlyArray<string> = Loaded.id.split("/");
     const LogDirectory: string = PathService.join(Project.root, StateDirectoryName, "logs", ...ProcedurePath, RunId);
     const WorkRoot: string = PathService.join(Project.root, StateDirectoryName, "work", ...ProcedurePath);
@@ -222,6 +259,7 @@ export const runProcedure = Effect.fn("Engine.runProcedure")(function* (
     const Agents = Project.config.agents ?? {};
     const StepsByName: ReadonlyMap<string, AnyStepDefinition> = new Map(Project.config.steps.map((Step) => [ Step.name, Step ]));
     const Results: Map<string, { readonly [Name: string]: unknown }> = new Map();
+    const StepHistory: Array<RunStep> = [];
 
     const Lookup: Ref.Lookup = (Target: Ref.RefTarget): Option.Option<unknown> =>
     {
@@ -259,6 +297,7 @@ export const runProcedure = Effect.fn("Engine.runProcedure")(function* (
             const Step: AnyStepDefinition = StepsByName.get(Instance.step)!;
             const StartedAt: number = yield* Clock.currentTimeMillis;
             const Intents: Array<Intent> = [];
+            let Agent: string | null = null;
             const Log: Array<string> = [
                 `step: ${ Instance.id } (${ Step.name })`,
                 `procedure: ${ Loaded.id }`,
@@ -278,6 +317,7 @@ export const runProcedure = Effect.fn("Engine.runProcedure")(function* (
                 const Inputs: unknown = yield* Schema.decodeUnknownEffect(asCodec(Step.inputs))(Resolved.success).pipe(
                     Effect.mapError((Error) => Fail(`Its inputs are invalid once refs are resolved: ${ Error.message }`))
                 );
+                if (Step === PromptStep) Agent = (Inputs as { readonly agent?: string }).agent ?? "default";
                 const WorkDirectory: string = PathService.join(WorkRoot, Instance.id);
                 const Declared: StepOutputs = resolveOutputs(Step, Inputs);
                 const Placements: { [Name: string]: { readonly path: string } } = {};
@@ -337,6 +377,18 @@ export const runProcedure = Effect.fn("Engine.runProcedure")(function* (
             const Outputs = yield* Body.pipe(Effect.onExit((Outcome) => Effect.gen(function* ()
             {
                 const EndedAt: number = yield* Clock.currentTimeMillis;
+                if (RecordHistory !== undefined)
+                {
+                    StepHistory.push({
+                        stepId: Instance.id,
+                        step: Step.name,
+                        status: RunStatus(Outcome),
+                        startedAt: new Date(StartedAt),
+                        finishedAt: new Date(EndedAt),
+                        error: Exit.isSuccess(Outcome) ? null : Ending(Outcome),
+                        agent: Agent
+                    });
+                }
                 yield* WriteLog(Instance.id, [
                     ...Log,
                     ...Intents.map((Item: Intent) => `intent: ${ Json(Item) }`),
@@ -356,15 +408,6 @@ export const runProcedure = Effect.fn("Engine.runProcedure")(function* (
         });
 
     const Steps: Array<StepRun> = [];
-    for (const Stage of Strategy.stages(Loaded.procedure.strategy))
-    {
-        const Runs: ReadonlyArray<StepRun> = yield* Effect.forEach(Stage, RunStep, { concurrency: "unbounded" });
-        for (const Run of Runs)
-        {
-            Results.set(Run.id, Run.outputs);
-            Steps.push(Run);
-        }
-    }
 
     /* The procedure's outputs, in order. */
     const OutputTypes: ReadonlyMap<string, AnyOutputTypeDefinition> = new Map(Project.config.outputs.map((Type) => [ Type.name, Type ]));
@@ -395,20 +438,59 @@ export const runProcedure = Effect.fn("Engine.runProcedure")(function* (
             Outputs.push({ assets: Handled.assets ?? [], files: Handled.files, intents: Intents, type: Output.type });
         }
     });
-    if ((Loaded.procedure.outputs ?? []).length > 0)
+    const Body = Effect.gen(function* ()
     {
-        yield* HandleOutputs.pipe(Effect.onExit((Outcome) =>
-            WriteLog("outputs", [ ...OutputLog, `ended: ${ Ending(Outcome) }` ])));
-    }
+        for (const Stage of Strategy.stages(Loaded.procedure.strategy))
+        {
+            const Runs: ReadonlyArray<StepRun> = yield* Effect.forEach(Stage, RunStep, { concurrency: "unbounded" });
+            for (const Run of Runs)
+            {
+                Results.set(Run.id, Run.outputs);
+                Steps.push(Run);
+            }
+        }
+        if ((Loaded.procedure.outputs ?? []).length > 0)
+        {
+            yield* HandleOutputs.pipe(Effect.onExit((Outcome) =>
+                WriteLog("outputs", [ ...OutputLog, `ended: ${ Ending(Outcome) }` ])));
+        }
 
-    return {
-        dryRun: DryRun,
-        logDirectory: LogDirectory,
-        outputs: Outputs,
-        procedure: Loaded.id,
-        runId: RunId,
-        steps: Steps
-    } satisfies RunResult;
+        const Run: RunResult = {
+            dryRun: DryRun,
+            logDirectory: LogDirectory,
+            outputs: Outputs,
+            procedure: Loaded.id,
+            runId: RunId,
+            steps: Steps
+        };
+        if (Print === undefined) return Run;
+
+        const BuiltAt = yield* Clock.currentTimeMillis;
+        const Resolving = yield* Effect.result(effectiveVerifiers(Project, Loaded));
+        if (Result.isFailure(Resolving))
+        {
+            yield* Warn(`No verifier baselines were recorded: ${ Resolving.failure.message }`);
+            return { ...Run, verification: { builtAt: BuiltAt, verifiers: [] } };
+        }
+        const Recorded = yield* recordVerifiers(Project, Loaded, Resolving.success, Run, Print.fingerprint, Iso(BuiltAt));
+        yield* Effect.forEach(Recorded.warnings, Warn, { discard: true });
+        return { ...Run, verification: { builtAt: BuiltAt, verifiers: Recorded.verifiers } };
+    });
+
+    if (RecordHistory === undefined) return yield* Body;
+    return yield* Body.pipe(Effect.onExit((Outcome) => Effect.gen(function* ()
+    {
+        const FinishedAt = yield* Clock.currentTimeMillis;
+        yield* RecordHistory({
+            id: RunId,
+            startedAt: new Date(StartedAt),
+            finishedAt: new Date(FinishedAt),
+            status: RunStatus(Outcome),
+            error: Exit.isSuccess(Outcome) ? null : Ending(Outcome),
+            forced: Options.forced ?? false,
+            steps: StepHistory
+        }, Outputs, Exit.isSuccess(Outcome) ? Outcome.value.verification?.verifiers ?? [] : []);
+    })));
 });
 
 /**

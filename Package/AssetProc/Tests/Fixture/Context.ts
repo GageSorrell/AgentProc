@@ -1,7 +1,7 @@
 /**
  * Builds step contexts for the tests.
  *
- * @module @sorrell/agent-proc/Tests/Fixture/Context
+ * @module asset-proc/Tests/Fixture/Context
  *
  * @file      Context.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -31,7 +31,7 @@ export interface ContextOptions
 
 /**
  * A step context for a procedure in a directory, whose work directory is
- * `<directory>/.agent-proc/work/<step>`.
+ * `<directory>/.asset-proc/work/<step>`.
  */
 export function MakeContext(Options: ContextOptions): StepContext
 {
@@ -50,7 +50,7 @@ export function MakeContext(Options: ContextOptions): StepContext
         project: { root: Options.directory },
         agents: Options.agents ?? {},
         step: Step,
-        workDirectory: `${ Options.directory }/.agent-proc/work/${ Step.id }`,
+        workDirectory: `${ Options.directory }/.asset-proc/work/${ Step.id }`,
         outputs: Options.outputs ?? {}
     };
 }

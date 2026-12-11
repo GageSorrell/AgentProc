@@ -1,15 +1,15 @@
 /**
- * `agent-proc.config.ts`, which declares every step type, output type and
+ * `asset-proc.config.ts`, which declares every step type, output type and
  * verifier type that procedures may use, the agent runtimes of prompt steps,
  * and where procedure files are.
  *
  * Procedures are typed by the config once `Register` is augmented, which
- * `agent-proc init` does in `agent-proc-env.d.ts`:
+ * `asset-proc init` does in `asset-proc-env.d.ts`:
  *
  * ```ts
- * import type Config from "./agent-proc.config.ts";
+ * import type Config from "./asset-proc.config.ts";
  *
- * declare module "@sorrell/agent-proc"
+ * declare module "asset-proc"
  * {
  *     interface Register
  *     {
@@ -18,7 +18,7 @@
  * }
  * ```
  *
- * @module @sorrell/agent-proc/Config/Config
+ * @module asset-proc/Config/Config
  *
  * @file      Config.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -63,7 +63,7 @@ export interface ConfigOptions<
 }
 
 /**
- * A config, as `agent-proc.config.ts` exports it by default.
+ * A config, as `asset-proc.config.ts` exports it by default.
  *
  * @since 1.0.0
  */
@@ -74,7 +74,7 @@ export interface Config<
     Verifiers extends ReadonlyArray<AnyVerifierTypeDefinition> = ReadonlyArray<AnyVerifierTypeDefinition>
 >
 {
-    readonly _tag: "AgentProcConfig";
+    readonly _tag: "AssetProcConfig";
     readonly steps: Steps;
     readonly outputs: Outputs;
     readonly verifiers: Verifiers;
@@ -91,7 +91,7 @@ export interface Config<
 export type AnyConfig = Config;
 
 /**
- * Defines the config, which `agent-proc.config.ts` exports by default.
+ * Defines the config, which `asset-proc.config.ts` exports by default.
  *
  * @since 1.0.0
  */
@@ -103,7 +103,7 @@ export function defineConfig<
 >(Options: ConfigOptions<Steps, Outputs, AgentsType, Verifiers>): Config<Steps, Outputs, AgentsType, Verifiers>
 {
     return {
-        _tag: "AgentProcConfig",
+        _tag: "AssetProcConfig",
         steps: Options.steps,
         outputs: (Options.outputs ?? CoreOutputs) as Outputs,
         verifiers: (Options.verifiers ?? CoreVerifiers) as Verifiers,
@@ -119,7 +119,7 @@ export function defineConfig<
  */
 export function isConfig(Value: unknown): Value is AnyConfig
 {
-    return typeof Value === "object" && Value !== null && (Value as { _tag?: unknown })._tag === "AgentProcConfig";
+    return typeof Value === "object" && Value !== null && (Value as { _tag?: unknown })._tag === "AssetProcConfig";
 }
 
 /**

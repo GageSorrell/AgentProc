@@ -1,7 +1,7 @@
 /**
  * Utilities for writing the help text of commands.
  *
- * @module @sorrell/agent-proc/Utility/HelpText
+ * @module asset-proc/Utility/HelpText
  *
  * @file      HelpText.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

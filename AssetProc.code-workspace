@@ -1,18 +1,13 @@
 {
-    "folders": [
-        {
-            "path": "."
-        }
-    ],
-    "settings": {},
-    // >>> unreal:sync >>> Ported from Plugin/Unreal/AgentProcDev.code-workspace, which Unreal generates; do not edit, as this is overwritten by `npm run unreal:sync`.
+    "folders": [ { "path": "." } ],
+    // >>> unreal:sync >>> Ported from Plugin/Unreal/AssetProcDev.code-workspace, which Unreal generates; do not edit, as this is overwritten by `npm run unreal:sync`.
     "launch": {
         "configurations": [
             {
-                "name": "Launch AgentProcDev (Debug)",
+                "name": "Launch AssetProcDev (Debug)",
                 "request": "launch",
-                "program": "E:\\AgentProc\\Plugin\\Unreal\\Binaries\\Win64\\AgentProcDev-Win64-Debug.exe",
-                "preLaunchTask": "AgentProcDev Win64 Debug Build",
+                "program": "E:\\AssetProc\\Plugin\\Unreal\\Binaries\\Win64\\AssetProcDev-Win64-Debug.exe",
+                "preLaunchTask": "AssetProcDev Win64 Debug Build",
                 "args": [],
                 "cwd": "E:\\UE_5.8.0-v209",
                 "stopAtEntry": false,
@@ -21,10 +16,10 @@
                 "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
             },
             {
-                "name": "Launch AgentProcDev (DebugGame)",
+                "name": "Launch AssetProcDev (DebugGame)",
                 "request": "launch",
-                "program": "E:\\AgentProc\\Plugin\\Unreal\\Binaries\\Win64\\AgentProcDev-Win64-DebugGame.exe",
-                "preLaunchTask": "AgentProcDev Win64 DebugGame Build",
+                "program": "E:\\AssetProc\\Plugin\\Unreal\\Binaries\\Win64\\AssetProcDev-Win64-DebugGame.exe",
+                "preLaunchTask": "AssetProcDev Win64 DebugGame Build",
                 "args": [],
                 "cwd": "E:\\UE_5.8.0-v209",
                 "stopAtEntry": false,
@@ -33,10 +28,10 @@
                 "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
             },
             {
-                "name": "Launch AgentProcDev (Development)",
+                "name": "Launch AssetProcDev (Development)",
                 "request": "launch",
-                "program": "E:\\AgentProc\\Plugin\\Unreal\\Binaries\\Win64\\AgentProcDev.exe",
-                "preLaunchTask": "AgentProcDev Win64 Development Build",
+                "program": "E:\\AssetProc\\Plugin\\Unreal\\Binaries\\Win64\\AssetProcDev.exe",
+                "preLaunchTask": "AssetProcDev Win64 Development Build",
                 "args": [],
                 "cwd": "E:\\UE_5.8.0-v209",
                 "stopAtEntry": false,
@@ -45,10 +40,10 @@
                 "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
             },
             {
-                "name": "Launch AgentProcDev (Test)",
+                "name": "Launch AssetProcDev (Test)",
                 "request": "launch",
-                "program": "E:\\AgentProc\\Plugin\\Unreal\\Binaries\\Win64\\AgentProcDev-Win64-Test.exe",
-                "preLaunchTask": "AgentProcDev Win64 Test Build",
+                "program": "E:\\AssetProc\\Plugin\\Unreal\\Binaries\\Win64\\AssetProcDev-Win64-Test.exe",
+                "preLaunchTask": "AssetProcDev Win64 Test Build",
                 "args": [],
                 "cwd": "E:\\UE_5.8.0-v209",
                 "stopAtEntry": false,
@@ -57,10 +52,10 @@
                 "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
             },
             {
-                "name": "Launch AgentProcDev (Shipping)",
+                "name": "Launch AssetProcDev (Shipping)",
                 "request": "launch",
-                "program": "E:\\AgentProc\\Plugin\\Unreal\\Binaries\\Win64\\AgentProcDev-Win64-Shipping.exe",
-                "preLaunchTask": "AgentProcDev Win64 Shipping Build",
+                "program": "E:\\AssetProc\\Plugin\\Unreal\\Binaries\\Win64\\AssetProcDev-Win64-Shipping.exe",
+                "preLaunchTask": "AssetProcDev Win64 Shipping Build",
                 "args": [],
                 "cwd": "E:\\UE_5.8.0-v209",
                 "stopAtEntry": false,
@@ -69,12 +64,12 @@
                 "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
             },
             {
-                "name": "Launch AgentProcDevEditor (Debug)",
+                "name": "Launch AssetProcDevEditor (Debug)",
                 "request": "launch",
                 "program": "E:\\UE_5.8.0-v209\\Engine\\Binaries\\Win64\\UnrealEditor-Win64-Debug.exe",
-                "preLaunchTask": "AgentProcDevEditor Win64 Debug Build",
+                "preLaunchTask": "AssetProcDevEditor Win64 Debug Build",
                 "args": [
-                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject"
+                    "E:\\AssetProc\\Plugin\\Unreal\\AssetProcDev.uproject"
                 ],
                 "cwd": "E:\\UE_5.8.0-v209",
                 "stopAtEntry": false,
@@ -83,12 +78,12 @@
                 "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
             },
             {
-                "name": "Launch AgentProcDevEditor (DebugGame)",
+                "name": "Launch AssetProcDevEditor (DebugGame)",
                 "request": "launch",
                 "program": "E:\\UE_5.8.0-v209\\Engine\\Binaries\\Win64\\UnrealEditor-Win64-DebugGame.exe",
-                "preLaunchTask": "AgentProcDevEditor Win64 DebugGame Build",
+                "preLaunchTask": "AssetProcDevEditor Win64 DebugGame Build",
                 "args": [
-                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject"
+                    "E:\\AssetProc\\Plugin\\Unreal\\AssetProcDev.uproject"
                 ],
                 "cwd": "E:\\UE_5.8.0-v209",
                 "stopAtEntry": false,
@@ -97,12 +92,12 @@
                 "visualizerFile": "E:\\UE_5.8.0-v209\\Engine\\Extras\\VisualStudioDebugging\\Unreal.natvis"
             },
             {
-                "name": "Launch AgentProcDevEditor (Development)",
+                "name": "Launch AssetProcDevEditor (Development)",
                 "request": "launch",
                 "program": "E:\\UE_5.8.0-v209\\Engine\\Binaries\\Win64\\UnrealEditor.exe",
-                "preLaunchTask": "AgentProcDevEditor Win64 Development Build",
+                "preLaunchTask": "AssetProcDevEditor Win64 Development Build",
                 "args": [
-                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject"
+                    "E:\\AssetProc\\Plugin\\Unreal\\AssetProcDev.uproject"
                 ],
                 "cwd": "E:\\UE_5.8.0-v209",
                 "stopAtEntry": false,
@@ -116,14 +111,14 @@
     "tasks": {
         "tasks": [
             {
-                "label": "AgentProcDev Win64 Debug Build",
+                "label": "AssetProcDev Win64 Debug Build",
                 "group": "build",
                 "command": "Engine\\Build\\BatchFiles\\Build.bat",
                 "args": [
-                    "AgentProcDev",
+                    "AssetProcDev",
                     "Win64",
                     "Debug",
-                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "E:\\AssetProc\\Plugin\\Unreal\\AssetProcDev.uproject",
                     "-waitmutex"
                 ],
                 "problemMatcher": "$msCompile",
@@ -133,14 +128,14 @@
                 }
             },
             {
-                "label": "AgentProcDev Win64 DebugGame Build",
+                "label": "AssetProcDev Win64 DebugGame Build",
                 "group": "build",
                 "command": "Engine\\Build\\BatchFiles\\Build.bat",
                 "args": [
-                    "AgentProcDev",
+                    "AssetProcDev",
                     "Win64",
                     "DebugGame",
-                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "E:\\AssetProc\\Plugin\\Unreal\\AssetProcDev.uproject",
                     "-waitmutex"
                 ],
                 "problemMatcher": "$msCompile",
@@ -150,14 +145,14 @@
                 }
             },
             {
-                "label": "AgentProcDev Win64 Development Build",
+                "label": "AssetProcDev Win64 Development Build",
                 "group": "build",
                 "command": "Engine\\Build\\BatchFiles\\Build.bat",
                 "args": [
-                    "AgentProcDev",
+                    "AssetProcDev",
                     "Win64",
                     "Development",
-                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "E:\\AssetProc\\Plugin\\Unreal\\AssetProcDev.uproject",
                     "-waitmutex"
                 ],
                 "problemMatcher": "$msCompile",
@@ -167,14 +162,14 @@
                 }
             },
             {
-                "label": "AgentProcDev Win64 Test Build",
+                "label": "AssetProcDev Win64 Test Build",
                 "group": "build",
                 "command": "Engine\\Build\\BatchFiles\\Build.bat",
                 "args": [
-                    "AgentProcDev",
+                    "AssetProcDev",
                     "Win64",
                     "Test",
-                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "E:\\AssetProc\\Plugin\\Unreal\\AssetProcDev.uproject",
                     "-waitmutex"
                 ],
                 "problemMatcher": "$msCompile",
@@ -184,14 +179,14 @@
                 }
             },
             {
-                "label": "AgentProcDev Win64 Shipping Build",
+                "label": "AssetProcDev Win64 Shipping Build",
                 "group": "build",
                 "command": "Engine\\Build\\BatchFiles\\Build.bat",
                 "args": [
-                    "AgentProcDev",
+                    "AssetProcDev",
                     "Win64",
                     "Shipping",
-                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "E:\\AssetProc\\Plugin\\Unreal\\AssetProcDev.uproject",
                     "-waitmutex"
                 ],
                 "problemMatcher": "$msCompile",
@@ -201,14 +196,14 @@
                 }
             },
             {
-                "label": "AgentProcDevEditor Win64 Debug Build",
+                "label": "AssetProcDevEditor Win64 Debug Build",
                 "group": "build",
                 "command": "Engine\\Build\\BatchFiles\\Build.bat",
                 "args": [
-                    "AgentProcDevEditor",
+                    "AssetProcDevEditor",
                     "Win64",
                     "Debug",
-                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "E:\\AssetProc\\Plugin\\Unreal\\AssetProcDev.uproject",
                     "-waitmutex"
                 ],
                 "problemMatcher": "$msCompile",
@@ -221,14 +216,14 @@
                 }
             },
             {
-                "label": "AgentProcDevEditor Win64 DebugGame Build",
+                "label": "AssetProcDevEditor Win64 DebugGame Build",
                 "group": "build",
                 "command": "Engine\\Build\\BatchFiles\\Build.bat",
                 "args": [
-                    "AgentProcDevEditor",
+                    "AssetProcDevEditor",
                     "Win64",
                     "DebugGame",
-                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "E:\\AssetProc\\Plugin\\Unreal\\AssetProcDev.uproject",
                     "-waitmutex"
                 ],
                 "problemMatcher": "$msCompile",
@@ -241,14 +236,14 @@
                 }
             },
             {
-                "label": "AgentProcDevEditor Win64 Development Build",
+                "label": "AssetProcDevEditor Win64 Development Build",
                 "group": "build",
                 "command": "Engine\\Build\\BatchFiles\\Build.bat",
                 "args": [
-                    "AgentProcDevEditor",
+                    "AssetProcDevEditor",
                     "Win64",
                     "Development",
-                    "E:\\AgentProc\\Plugin\\Unreal\\AgentProcDev.uproject",
+                    "E:\\AssetProc\\Plugin\\Unreal\\AssetProcDev.uproject",
                     "-waitmutex"
                 ],
                 "problemMatcher": "$msCompile",
@@ -278,6 +273,12 @@
             }
         ],
         "version": "2.0.0"
+    },
+    "settings": {
+        "cSpell.words": [
+            "natvis"
+        ],
+        "chat.disableAIFeatures": true
     }
     // <<< unreal:sync <<<
 }

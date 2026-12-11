@@ -1,8 +1,8 @@
 /**
- * Step types, which `agent-proc.config.ts` declares and procedures use by
+ * Step types, which `asset-proc.config.ts` declares and procedures use by
  * name in their strategies.
  *
- * @module @sorrell/agent-proc/Step/StepDefinition
+ * @module asset-proc/Step/StepDefinition
  *
  * @file      StepDefinition.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -67,7 +67,7 @@ export interface StepIssue
 }
 
 /**
- * Hints that `agent-proc new` uses to ask for a step's inputs.
+ * Hints that `asset-proc new` uses to ask for a step's inputs.
  *
  * @since 1.0.0
  */
@@ -81,7 +81,7 @@ export interface ScaffoldHints<Encoded>
             readonly initial?: Encoded[Name];
         }
     };
-    /** A script that `agent-proc new` can create next to the procedure file. */
+    /** A script that `asset-proc new` can create next to the procedure file. */
     readonly script?: {
         /** The input that holds the script's path. */
         readonly input: keyof Encoded & string;
@@ -125,7 +125,7 @@ export interface StepDefinitionOptions<
         Inputs: Inputs["Type"],
         Context: StepContext
     ) => Effect.Effect<StepResult<ResolvedStepOutputs<Outputs>>, StepFailedError, StepServices>;
-    /** Hints for `agent-proc new`. */
+    /** Hints for `asset-proc new`. */
     readonly scaffold?: ScaffoldHints<Inputs["Encoded"]>;
 }
 

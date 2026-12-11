@@ -1,10 +1,16 @@
 /**
  * Builds a project's procedures: loads each one, skips it when it is up to
- * date, runs it otherwise, and records what it built in the project's state.
- * One procedure failing does not stop the others, so a build reports every
- * procedure's outcome rather than failing.
+ * date, runs it otherwise, and records the run with the `Baselines` service
+ * (when none is provided, the generation history if it is turned on, else the
+ * project's state file). After a successful run,
+ * its verifiers record their baselines. A failed run is recorded too, so the
+ * next build runs the procedure again. One procedure failing does not stop the
+ * others, so a build reports every procedure's outcome rather than failing.
  *
- * @module @sorrell/agent-proc/Engine/Build
+ * Freshness checks are read-only, so they run in dry runs too, and a dry run
+ * reports what a build would run. A dry run records nothing.
+ *
+ * @module asset-proc/Engine/Build
  *
  * @file      Build.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -12,11 +18,15 @@
  * @license   MIT
  */
 
-import { Cause, Clock, Effect, Exit, Option, Semaphore } from "effect";
+import { randomUUID } from "node:crypto";
+import { Cause, Clock, Effect, Exit, Option } from "effect";
+import { History, makeHistory } from "../History/History.ts";
+import { baselinesFor } from "./Baselines.ts";
 import { loadProcedure, procedureId, resolveProcedureFiles } from "./Load.ts";
 import type { LoadedProcedure, Project } from "./Project.ts";
-import { ProcedureInvalidError, runProcedure, type RunResult } from "./Run.ts";
-import { builtState, freshness, readState, writeState, type Freshness } from "./State.ts";
+import { makeRunId, ProcedureInvalidError, runProcedure, type RunResult } from "./Run.ts";
+import { historyEnabled } from "./RunHistory.ts";
+import { freshness, makeBaseline, type Baseline, type Freshness } from "./State.ts";
 
 /**
  * What `build` takes.
@@ -32,7 +42,7 @@ export interface BuildOptions
     /** The directory that relative procedure paths are resolved against. The project's root by default. */
     readonly cwd?: string;
 
-    /** Whether to build procedures that are up to date. */
+    /** Whether to build procedures that are up to date. Their freshness is still checked and reported. */
     readonly force?: boolean;
 
     /** Whether to only collect what each step would do. A dry run records nothing in the state. */
@@ -40,12 +50,19 @@ export interface BuildOptions
 
     /** How many procedures to build at once. One by default. */
     readonly concurrency?: number;
+
+    /**
+     * Receives what went wrong without failing the build that is not about one
+     * procedure, such as a generation history that could not be read. Logged
+     * by default.
+     */
+    readonly onWarning?: (Message: string) => void;
 }
 
 /**
  * What happened to a procedure in a build.
  *
- * - `built`: it ran.
+ * - `built`: it ran, because it was not up to date or the build was forced.
  * - `skipped`: it was up to date.
  * - `failed`: a step or output failed.
  * - `invalid`: it could not be loaded, or validation found errors.
@@ -80,6 +97,9 @@ export interface BuildEntry
 
     /** The message of `error`. */
     readonly message?: string;
+
+    /** What went wrong without failing it, such as a verifier that could not record a baseline. */
+    readonly warnings?: ReadonlyArray<string>;
 }
 
 /**
@@ -116,7 +136,13 @@ export const build = Effect.fn("Engine.build")(function* (Project: Project, Opti
 {
     const DryRun: boolean = Options.dryRun ?? false;
     const Files: ReadonlyArray<string> = yield* resolveProcedureFiles(Project, Options.procedures ?? [], Options.cwd ?? Project.root);
-    const StateLock: Semaphore.Semaphore = yield* Semaphore.make(1);
+    const ProvidedHistory = yield* Effect.serviceOption(History);
+    const HistoryStore = Option.isSome(ProvidedHistory) ? ProvidedHistory.value : yield* makeHistory(Project.root);
+    const OnWarning = Options.onWarning;
+    const Store = yield* baselinesFor(Project, OnWarning === undefined ? {} : {
+        onWarning: (Message: string) => Effect.sync(() => OnWarning(Message))
+    }).pipe(Effect.provideService(History, HistoryStore));
+    const Latest: { readonly [ProcedureId: string]: Baseline } = yield* Store.latestAll().pipe(Effect.orDie);
 
     const BuildOne = (File: string) =>
         Effect.gen(function* ()
@@ -132,13 +158,22 @@ export const build = Effect.fn("Engine.build")(function* (Project: Project, Opti
                 return Entry({ file: File, id: Id, status: "invalid", ...Message(Loading.cause) });
             }
             const Loaded: LoadedProcedure = Loading.value;
-            const Fresh: Freshness = yield* freshness(Project, Loaded, yield* readState(Project));
+            const Fresh: Freshness = yield* freshness(Project, Loaded, Latest[Loaded.id]);
             if (Fresh.status === "up-to-date" && Options.force !== true)
             {
                 return Entry({ file: Loaded.file, freshness: Fresh, id: Loaded.id, status: "skipped" });
             }
 
-            const Running = yield* Effect.exit(runProcedure(Project, Loaded, { dryRun: DryRun }));
+            const UseHistoryId = !DryRun && (yield* historyEnabled(Project).pipe(Effect.orElseSucceed(() => false)));
+            const RunId = UseHistoryId ? randomUUID() : makeRunId(yield* Clock.currentTimeMillis);
+            const Warnings: Array<string> = [];
+            const Running = yield* Effect.exit(runProcedure(Project, Loaded, {
+                dryRun: DryRun,
+                fingerprint: Fresh.fingerprint,
+                forced: Options.force ?? false,
+                onWarning: (Warning) => void Warnings.push(Warning),
+                runId: RunId
+            }).pipe(Effect.provideService(History, HistoryStore)));
             if (Exit.isFailure(Running))
             {
                 if (Cause.hasInterruptsOnly(Running.cause))
@@ -146,27 +181,49 @@ export const build = Effect.fn("Engine.build")(function* (Project: Project, Opti
                     return yield* Effect.interrupt;
                 }
                 const Failed = Message(Running.cause);
+                const Invalid: boolean = Failed.error instanceof ProcedureInvalidError;
+
+                /* A procedure that did not run because it is invalid wrote nothing, so only real failures are recorded. */
+                if (!DryRun && !Invalid)
+                {
+                    yield* Store.record(Loaded.id, yield* makeBaseline(Project, {
+                        builtAt: yield* Clock.currentTimeMillis,
+                        fingerprint: Fresh.fingerprint,
+                        runId: RunId,
+                        status: "failed"
+                    })).pipe(Effect.orDie);
+                }
                 return Entry({
                     file: Loaded.file,
                     freshness: Fresh,
                     id: Loaded.id,
-                    status: Failed.error instanceof ProcedureInvalidError ? "invalid" : "failed",
-                    ...Failed
+                    status: Invalid ? "invalid" : "failed",
+                    ...Failed,
+                    ...Warnings.length === 0 ? {} : { warnings: Warnings }
                 });
             }
-            if (!DryRun)
+            if (DryRun)
             {
-                const Recorded = yield* builtState(Project, Running.value, Fresh.fingerprint, yield* Clock.currentTimeMillis);
-                yield* Semaphore.withPermit(StateLock, Effect.gen(function* ()
-                {
-                    const Current = yield* readState(Project);
-                    yield* writeState(Project, {
-                        ...Current,
-                        procedures: { ...Current.procedures, [Loaded.id]: Recorded }
-                    });
-                })).pipe(Effect.orDie);
+                return Entry({ file: Loaded.file, freshness: Fresh, id: Loaded.id, result: Running.value, status: "built" });
             }
-            return Entry({ file: Loaded.file, freshness: Fresh, id: Loaded.id, result: Running.value, status: "built" });
+
+            const { verification: Verification, ...Run } = Running.value;
+            yield* Store.record(Loaded.id, yield* makeBaseline(Project, {
+                builtAt: Verification?.builtAt ?? (yield* Clock.currentTimeMillis),
+                fingerprint: Fresh.fingerprint,
+                run: Run,
+                runId: Run.runId,
+                status: "succeeded",
+                verifiers: Verification?.verifiers ?? []
+            })).pipe(Effect.orDie);
+            return Entry({
+                file: Loaded.file,
+                freshness: Fresh,
+                id: Loaded.id,
+                result: Run,
+                status: "built",
+                ...Warnings.length === 0 ? {} : { warnings: Warnings }
+            });
         });
 
     return yield* Effect.forEach(Files, BuildOne, { concurrency: Math.max(1, Options.concurrency ?? 1) });

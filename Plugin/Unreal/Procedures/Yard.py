@@ -5,8 +5,8 @@ import json
 
 import unreal
 
-# AGENT_PROC holds the step's arguments, and the path of each of its file outputs.
-unreal.log(f"AgentProc step {AGENT_PROC['step']} of {AGENT_PROC['procedure']['name']}")
+# ASSET_PROC holds the step's arguments, and the path of each of its file outputs.
+unreal.log(f"AssetProc step {ASSET_PROC['step']} of {ASSET_PROC['procedure']['name']}")
 
 placements = [
     {
@@ -25,7 +25,7 @@ placements.append({
     "properties": {"Intensity": 8000},
 })
 
-with open(AGENT_PROC["outputs"]["file"], "w", encoding="utf-8") as file:
+with open(ASSET_PROC["outputs"]["file"], "w", encoding="utf-8") as file:
     json.dump({"actors": placements}, file, indent=4)
 
 len(placements)

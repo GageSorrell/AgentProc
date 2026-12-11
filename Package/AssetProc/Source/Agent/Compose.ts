@@ -3,7 +3,7 @@
  * step's task, its documents in full, its references as paths, its MCP
  * servers, and the absolute paths of the files it must write.
  *
- * @module @sorrell/agent-proc/Agent/Compose
+ * @module asset-proc/Agent/Compose
  *
  * @file      Compose.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -78,7 +78,7 @@ function DescribeServer(Server: McpServer): string
 export function render(Parts: PromptParts): string
 {
     const Sections: Array<string> = [
-        `You are a step of the AgentProc procedure "${ Parts.procedure.name }" (\`${ Parts.procedure.id }\`), `
+        `You are a step of the AssetProc procedure "${ Parts.procedure.name }" (\`${ Parts.procedure.id }\`), `
             + "which makes assets procedurally. Do the task below, and write every required output file. "
             + `Relative paths are relative to ${ Parts.procedure.directory }.`,
         `# Task\n\n${ Parts.task.trim() }`

@@ -5,7 +5,7 @@
  *
  * Flags were checked against `codex exec --help` of codex-cli 0.145.0.
  *
- * @module @sorrell/agent-proc/Agent/Codex
+ * @module asset-proc/Agent/Codex
  *
  * @file      Codex.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

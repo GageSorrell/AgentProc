@@ -3,7 +3,7 @@
 /**
  * The entrypoint of the CLI application.
  *
- * @module @sorrell/agent-proc/Bin
+ * @module asset-proc/Bin
  *
  * @file      Bin.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -14,7 +14,10 @@
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Cause, Console, Effect, Exit } from "effect";
 import { Command } from "effect/cli";
+import { Accept } from "./Command/Accept.ts";
 import { Build } from "./Command/Build.ts";
+import { Check } from "./Command/Check.ts";
+import { DoltCommand, HistoryCommand } from "./Command/History.ts";
 import { Init } from "./Command/Init.ts";
 import { List } from "./Command/List.ts";
 import { New } from "./Command/New.ts";
@@ -25,8 +28,8 @@ import { OutputModeVariable, processOutputMode, validateProcessOutputMode } from
 import { CommandFailedError } from "./Utility/Ui.ts";
 import { Version } from "./Version.ts";
 
-/** The root `agent-proc` command, under which every other command is mounted. */
-const AgentProc = Command.make("agent-proc").pipe(
+/** The root `asset-proc` command, under which every other command is mounted. */
+const AssetProc = Command.make("asset-proc").pipe(
     Command.withDescription(paragraphs(
         "Manages assets that agents and programs generate from procedures: .proc.ts files whose steps run in order, "
             + "and whose outputs are written once every step has run.",
@@ -34,15 +37,16 @@ const AgentProc = Command.make("agent-proc").pipe(
             + "output is shown. An agent gets plain progress on stderr and one line of JSON on stdout."
     )),
     Command.withExamples([
-        { command: "agent-proc init", description: "Write agent-proc.config.ts, with the plugins that are installed" },
-        { command: "agent-proc new Crate", description: "Write Crate.proc.ts, answering prompts about it" },
-        { command: "agent-proc build", description: "Build every procedure that is not up to date" },
-        { command: "agent-proc validate --json", description: "Validate every procedure, as JSON" }
+        { command: "asset-proc init", description: "Write asset-proc.config.ts, with the plugins that are installed" },
+        { command: "asset-proc new Crate", description: "Write Crate.proc.ts, answering prompts about it" },
+        { command: "asset-proc build", description: "Build every procedure that is not up to date" },
+        { command: "asset-proc check --json", description: "Check whether generated outputs are current" },
+        { command: "asset-proc validate --json", description: "Validate every procedure, as JSON" }
     ]),
-    Command.withSubcommands([ Init, New, Build, List, Validate, Steps ])
+    Command.withSubcommands([ Init, New, Build, Check, Accept, List, Validate, Steps, DoltCommand, HistoryCommand ])
 );
 
-/* An invalid AGENT_PROC_OUTPUT is rejected before any command runs, so that it never silently picks a mode. */
+/* An invalid ASSET_PROC_OUTPUT is rejected before any command runs, so that it never silently picks a mode. */
 const InvalidOutputMode = validateProcessOutputMode();
 if (InvalidOutputMode !== undefined)
 {
@@ -62,7 +66,7 @@ const Main = Effect.gen(function* ()
 {
     if (!AgentOutput)
     {
-        return yield* Command.run(AgentProc, { version: Version });
+        return yield* Command.run(AssetProc, { version: Version });
     }
     const Output: Array<ReadonlyArray<unknown>> = [];
     const Original = yield* Console.Console;
@@ -72,7 +76,7 @@ const Main = Effect.gen(function* ()
             Output.push(Arguments);
         }
     });
-    const Result = yield* Command.run(AgentProc, { version: Version }).pipe(Effect.provideService(Console.Console, Buffered), Effect.exit);
+    const Result = yield* Command.run(AssetProc, { version: Version }).pipe(Effect.provideService(Console.Console, Buffered), Effect.exit);
     yield* Effect.sync(() =>
     {
         for (const Line of Output)

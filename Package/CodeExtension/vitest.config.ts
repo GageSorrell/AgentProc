@@ -1,9 +1,9 @@
 /**
- * The Vitest configuration of `agent-proc-vscode`. The tests cover what does
+ * The Vitest configuration of `asset-proc-vscode`. The tests cover what does
  * not need VS Code: mapping issue paths to ranges, and reading the CLI's
  * output.
  *
- * @module agent-proc-vscode/vitest.config
+ * @module asset-proc-vscode/vitest.config
  *
  * @file      vitest.config.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -16,7 +16,7 @@ import { defineProject } from "vitest/config";
 export default defineProject({
     test:
     {
-        name: "agent-proc-vscode",
+        name: "asset-proc-vscode",
         include: [ "Tests/**/*.test.ts" ]
     }
 });

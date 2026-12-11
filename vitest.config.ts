@@ -1,7 +1,7 @@
 /**
  * The monorepo's Vitest configuration, which runs each package's project.
  *
- * @module AgentProc/vitest.config
+ * @module AssetProc/vitest.config
  *
  * @file      vitest.config.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

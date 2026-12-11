@@ -9,7 +9,7 @@
  * errors. Any input property of a step instance or output accepts a
  * `RefToken` in place of its value.
  *
- * @module @sorrell/agent-proc/Procedure/AssetProcedure
+ * @module asset-proc/Procedure/AssetProcedure
  *
  * @file      AssetProcedure.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

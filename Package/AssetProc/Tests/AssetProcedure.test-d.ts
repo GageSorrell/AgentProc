@@ -2,7 +2,7 @@
  * Type tests of `AssetProcedure` once `Register` names a config, and of the
  * loose typing without one.
  *
- * @module @sorrell/agent-proc/Tests/AssetProcedure.test-d
+ * @module asset-proc/Tests/AssetProcedure.test-d
  *
  * @file      AssetProcedure.test-d.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -10,6 +10,7 @@
  * @license   MIT
  */
 
+import { Effect } from "effect";
 import { describe, expectTypeOf, test } from "vitest";
 import {
     AssetProcedure,
@@ -203,6 +204,39 @@ describe("ProcedureDefinition without a config", () =>
             outputs: [ { type: "unreal.asset"; destination: "/Game/A" } ];
             verify: [ { type: "unreal.actor-hashes"; level: "/Game/Maps/Main" }, { type: "defaults" } ];
         }>().toExtend<ProcedureDefinition<undefined>>();
+    });
+});
+
+describe("Verify.fn", () =>
+{
+    test("infers the baseline from record", () =>
+    {
+        Verify.fn({
+            record: async () => ({ rows: 3 }),
+            check: (Context, Baseline) =>
+            {
+                expectTypeOf(Baseline).toEqualTypeOf<{ rows: number }>();
+                expectTypeOf(Context.hashFile).returns.toEqualTypeOf<Promise<string>>();
+                return Baseline.rows > 0;
+            }
+        });
+
+        Verify.fn({
+            record: () => Effect.succeed({ hash: "abc" }),
+            check: (_Context, Baseline) =>
+            {
+                expectTypeOf(Baseline).toEqualTypeOf<{ hash: string }>();
+                return true;
+            }
+        });
+
+        Verify.fn({
+            check: (_Context, Baseline) =>
+            {
+                expectTypeOf(Baseline).toEqualTypeOf<undefined>();
+                return true;
+            }
+        });
     });
 });
 

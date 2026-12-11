@@ -2,7 +2,7 @@
  * Tests of step and output types, procedure inputs, strategies, configs and
  * the procedure schema.
  *
- * @module @sorrell/agent-proc/Tests/Model.test
+ * @module asset-proc/Tests/Model.test
  *
  * @file      Model.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -189,7 +189,7 @@ describe("defineVerifierType", () =>
         const Run = { assets: [], files: [], fingerprint: "f", id: "r" };
         const Baseline = yield* CountVerifier.record!(
             { count: 3, file: "a.txt" },
-            { procedure: Procedure, project: { root: "/p" }, run: { ...Run, outputs: [] } }
+            { procedure: Procedure, project: { root: "/p" }, run: { ...Run, builtAt: "2026-12-09T00:00:00.000Z", outputs: [] } }
         ).pipe(Effect.provide(Live));
         expect(Baseline).toEqual({ count: 3 });
         const Check = (Count: number) => CountVerifier.check(
@@ -211,7 +211,9 @@ describe("defineVerifierType", () =>
         expect(Verify.defaults()).toEqual({ type: "defaults" });
         expect(isVerifyDefaults(Verify.defaults())).toBe(true);
         expect(isVerifyDefaults({ type: "count" })).toBe(false);
-        expect(CoreVerifiers).toEqual([]);
+        expect(CoreVerifiers.map((Verifier) => Verifier.name)).toEqual(expect.arrayContaining([ "outputs", "files" ]));
+        expect(Verify.outputs()).toEqual({ type: "outputs" });
+        expect(Verify.files("a.txt", "b.txt")).toEqual({ type: "files", paths: [ "a.txt", "b.txt" ] });
     });
 
     it("lets the procedure schema hold verifiers of any type, including functions", () =>
@@ -235,7 +237,7 @@ describe("FileOutputType", () =>
         {
             const Fs = yield* FileSystem.FileSystem;
             const PathService = yield* Path.Path;
-            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-output-" });
+            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-output-" });
             const Source = PathService.join(Directory, "work", "a.txt");
             yield* Fs.makeDirectory(PathService.dirname(Source), { recursive: true });
             yield* Fs.writeFileString(Source, "made");

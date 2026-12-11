@@ -1,9 +1,9 @@
 {
-  "name": "agent-proc-vscode",
-  "displayName": "AgentProc",
+  "name": "asset-proc-vscode",
+  "displayName": "AssetProc",
   "version": "1.0.0-alpha.1",
   "private": true,
-  "description": "Diagnostics, CodeLens, and commands for AgentProc procedure files (.proc.ts).",
+  "description": "Diagnostics, CodeLens, and commands for AssetProc procedure files (.proc.ts).",
   "license": "MIT",
   "author": "Gage Sorrell <gage@sorrell.sh>",
   "publisher": "sorrell",
@@ -17,57 +17,57 @@
     "Other"
   ],
   "activationEvents": [
-    "workspaceContains:**/agent-proc.config.ts"
+    "workspaceContains:**/asset-proc.config.ts"
   ],
   "contributes": {
     "commands": [
       {
-        "command": "agentProc.init",
+        "command": "assetProc.init",
         "title": "Init",
-        "category": "AgentProc"
+        "category": "AssetProc"
       },
       {
-        "command": "agentProc.newProcedure",
+        "command": "assetProc.newProcedure",
         "title": "New Procedure",
-        "category": "AgentProc"
+        "category": "AssetProc"
       },
       {
-        "command": "agentProc.build",
+        "command": "assetProc.build",
         "title": "Build",
-        "category": "AgentProc"
+        "category": "AssetProc"
       },
       {
-        "command": "agentProc.validate",
+        "command": "assetProc.validate",
         "title": "Validate All Procedures",
-        "category": "AgentProc"
+        "category": "AssetProc"
       }
     ],
     "menus": {
       "explorer/context": [
         {
-          "command": "agentProc.newProcedure",
+          "command": "assetProc.newProcedure",
           "when": "explorerResourceIsFolder",
-          "group": "agentProc"
+          "group": "assetProc"
         },
         {
-          "command": "agentProc.build",
+          "command": "assetProc.build",
           "when": "resourceFilename =~ /\\.proc\\.ts$/",
-          "group": "agentProc"
+          "group": "assetProc"
         }
       ]
     },
     "configuration": {
-      "title": "AgentProc",
+      "title": "AssetProc",
       "properties": {
-        "agentProc.validate": {
+        "assetProc.validate": {
           "type": "boolean",
           "default": true,
           "description": "Validate procedure files when they are opened or saved, and every procedure when the config changes."
         },
-        "agentProc.node": {
+        "assetProc.node": {
           "type": "string",
           "default": "node",
-          "description": "The node executable that runs the workspace's agent-proc CLI for validation."
+          "description": "The node executable that runs the workspace's asset-proc CLI for validation."
         }
       }
     }
@@ -78,8 +78,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@effect/platform-node": "^4.0.0-rc.117",
-    "effect": "^4.0.0-rc.117",
+    "@effect/platform-node": "^4.2.1",
+    "effect": "^4.2.1",
     "typescript": "^6.0.3"
   },
   "devDependencies": {

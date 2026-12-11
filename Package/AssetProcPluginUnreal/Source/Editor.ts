@@ -1,13 +1,13 @@
 /**
  * A client for the Model Context Protocol server that runs inside Unreal
- * Editor, through which AgentProc calls the AI-callable functions of the
- * AgentProc editor plugin's toolset, such as `AgentProcToolset::ImportAsset`.
+ * Editor, through which AssetProc calls the AI-callable functions of the
+ * AssetProc editor plugin's toolset, such as `AssetProcToolset::ImportAsset`.
  *
  * The editor answers on its game thread, so it cannot answer while it is busy
  * (loading, compiling shaders, or showing a modal dialog). Every call has a
  * timeout, and a call that times out is reported as the editor being busy.
  *
- * @module @sorrell/agent-proc-plugin-unreal/Editor
+ * @module @asset-proc/plugin-unreal/Editor
  *
  * @file      Editor.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -43,12 +43,12 @@ export const DefaultUrlPath = "/mcp";
 export const DefaultHost = "127.0.0.1";
 
 /**
- * The toolset of the AgentProc editor plugin: its `AgentProcEditor` module's
- * `UAgentProcToolset`.
+ * The toolset of the AssetProc editor plugin: its `AssetProcEditor` module's
+ * `UAssetProcToolset`.
  *
  * @since 1.0.0
  */
-export const AgentProcToolset = "AgentProcEditor.AgentProcToolset";
+export const AssetProcToolset = "AssetProcEditor.AssetProcToolset";
 
 /** The config section that sets the MCP server's port and path, in the editor's per-project user settings. */
 const SettingsSection = "[/Script/ModelContextProtocolEngine.ModelContextProtocolSettings]";
@@ -110,7 +110,7 @@ export class EditorMcpUnavailableError extends Schema.TaggedError<EditorMcpUnava
 }
 
 /**
- * The editor does not have a tool, so the AgentProc editor plugin is not
+ * The editor does not have a tool, so the AssetProc editor plugin is not
  * enabled, or its binaries predate the tool.
  *
  * @since 1.0.0
@@ -122,7 +122,7 @@ export class EditorToolMissingError extends Schema.TaggedError<EditorToolMissing
 {
     override get message(): string
     {
-        return `The running Unreal Editor does not have the ${ this.toolset }::${ this.tool } tool. Enable the AgentProc plugin `
+        return `The running Unreal Editor does not have the ${ this.toolset }::${ this.tool } tool. Enable the AssetProc plugin `
             + "in the project, or, if it is enabled, close the editor, rebuild the project, and open it again.";
     }
 }
@@ -246,7 +246,7 @@ const ProjectFilesIn = Effect.fn("Editor.ProjectFilesIn")(function* (Directory: 
 const SkippedDirectories: ReadonlySet<string> = new Set([ "node_modules", "Binaries", "DerivedDataCache", "Intermediate", "Saved", "Content" ]);
 
 /**
- * Finds the Unreal project of an AgentProc project: the `.uproject` in its
+ * Finds the Unreal project of an AssetProc project: the `.uproject` in its
  * root or the nearest directory above it, or else the only one in the
  * directories one or two levels below it.
  *
@@ -435,7 +435,7 @@ export const callEditorTool: EditorCaller = (Endpoint: EditorEndpoint, Call: Too
             try: async (Signal: AbortSignal) =>
             {
                 const Deadline: AbortSignal = AbortSignal.any([ Signal, AbortSignal.timeout(Call.timeout) ]);
-                const Session = new Client({ name: "agent-proc-plugin-unreal", version: Version });
+                const Session = new Client({ name: "asset-proc-plugin-unreal", version: Version });
                 try
                 {
                     await Session.connect(

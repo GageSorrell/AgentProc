@@ -1,9 +1,9 @@
 /**
- * `agent-proc build`: builds procedures that are not up to date, and reports
+ * `asset-proc build`: builds procedures that are not up to date, and reports
  * what happened to each. A dry run shows what each step would do, such as the
  * prompt that an agent would be given and the command that would run it.
  *
- * @module @sorrell/agent-proc/Command/Build
+ * @module asset-proc/Command/Build
  *
  * @file      Build.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -15,6 +15,8 @@ import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { build, type BuildEntry } from "../Engine/Build.ts";
 import { findProject } from "../Engine/Load.ts";
+import { describeFreshness } from "../Engine/State.ts";
+import { makeHistory } from "../History/History.ts";
 import type { Intent } from "../Step/ExecutionMode.ts";
 import { paragraphs } from "../Utility/HelpText.ts";
 import * as Ui from "../Utility/Ui.ts";
@@ -88,8 +90,9 @@ function EntryDetails(Entry: BuildEntry): Readonly<Record<string, unknown>>
         file: Entry.file,
         id: Entry.id,
         status: Entry.status,
-        ...Entry.freshness === undefined ? {} : { freshness: Entry.freshness.status },
+        ...Entry.freshness === undefined ? {} : { freshness: Entry.freshness.status, reason: describeFreshness(Entry.freshness) },
         ...Entry.message === undefined ? {} : { message: Entry.message },
+        ...Entry.warnings === undefined ? {} : { warnings: Entry.warnings },
         ...Entry.result === undefined
             ? {}
             : {
@@ -115,11 +118,13 @@ function EntryDetails(Entry: BuildEntry): Readonly<Record<string, unknown>>
 const RunBuild = Effect.fn("BuildCommand.RunBuild")(function* (Options: BuildCommandOptions)
 {
     const Workspace = yield* findProject(process.cwd());
+    const Warnings: Array<string> = [];
     const Entries: ReadonlyArray<BuildEntry> = yield* build(Workspace, {
         concurrency: Options.concurrency,
         cwd: process.cwd(),
         dryRun: Options.dryRun,
         force: Options.force,
+        onWarning: (Warning: string) => void Warnings.push(Warning),
         procedures: Options.procedures
     }).pipe(Ui.withSpinner({
         failure: "The build could not start.",
@@ -127,14 +132,23 @@ const RunBuild = Effect.fn("BuildCommand.RunBuild")(function* (Options: BuildCom
         success: (Done: ReadonlyArray<BuildEntry>) => `${ Options.dryRun ? "Planned" : "Checked" } ${ Done.length } procedure${ Done.length === 1 ? "" : "s" }.`
     }));
 
+    for (const Warning of Warnings)
+    {
+        yield* Ui.warn(Warning);
+    }
     for (const Entry of Entries)
     {
+        const Why: string | undefined = Entry.freshness === undefined
+            ? undefined
+            : Entry.freshness.status === "up-to-date" && Options.force
+                ? "forced"
+                : describeFreshness(Entry.freshness);
         switch (Entry.status)
         {
             case "built":
             {
                 const Files: ReadonlyArray<string> = Entry.result?.outputs.flatMap((Output) => [ ...Output.files, ...Output.assets ]) ?? [];
-                yield* Ui.success(`${ Entry.id }: ${ Options.dryRun ? "would build" : "built" } (${ Entry.freshness?.status ?? "forced" })`
+                yield* Ui.success(`${ Entry.id }: ${ Options.dryRun ? "would build" : "built" } (${ Why ?? "forced" })`
                     + (Files.length === 0 || Options.dryRun ? "" : `\n${ Files.map((File: string) => Ui.dim(File)).join("\n") }`));
                 if (Options.dryRun)
                 {
@@ -152,13 +166,26 @@ const RunBuild = Effect.fn("BuildCommand.RunBuild")(function* (Options: BuildCom
                 break;
             }
             case "skipped":
-                yield* Ui.info(`${ Entry.id }: up to date`);
+                yield* Ui.info(`${ Entry.id }: skipped (${ Why ?? "up to date" })`);
                 break;
             case "failed":
             case "invalid":
-                yield* Ui.failure(`${ Entry.id }: ${ Entry.status }\n${ Entry.message ?? "" }`);
+                yield* Ui.failure(`${ Entry.id }: ${ Entry.status }${ Why === undefined ? "" : ` (${ Why })` }\n${ Entry.message ?? "" }`);
                 break;
         }
+        for (const Warning of Entry.warnings ?? [])
+        {
+            yield* Ui.warn(`${ Entry.id }: ${ Warning }`);
+        }
+    }
+
+    const HasUnpushedRuns = !Options.dryRun && (yield* makeHistory(Workspace.root).pipe(
+        Effect.flatMap((Store) => Store.hasUnpushedRuns()),
+        Effect.orElseSucceed(() => false)
+    ));
+    if (HasUnpushedRuns)
+    {
+        yield* Ui.info("Generation history has unpushed commits. Run asset-proc dolt push to publish them.");
     }
 
     const Count = (Status: BuildEntry["status"]): number => Entries.filter((Entry: BuildEntry) => Entry.status === Status).length;
@@ -168,7 +195,11 @@ const RunBuild = Effect.fn("BuildCommand.RunBuild")(function* (Options: BuildCom
         ...Count("failed") > 0 ? [ `${ Count("failed") } failed` ] : [],
         ...Count("invalid") > 0 ? [ `${ Count("invalid") } invalid` ] : []
     ].join(", ");
-    const Details = { dryRun: Options.dryRun, procedures: Entries.map(EntryDetails) };
+    const Details = {
+        dryRun: Options.dryRun,
+        procedures: Entries.map(EntryDetails),
+        ...Warnings.length === 0 ? {} : { warnings: Warnings }
+    };
     if (Count("failed") + Count("invalid") > 0)
     {
         return { failed: true, outcome: Ui.warned(`${ Summary }.`, Details) };
@@ -196,7 +227,7 @@ export const Build = Command.make("build", {
 }, (Options) => Effect.gen(function* ()
 {
     let Failed: boolean = false;
-    yield* Ui.session("agent-proc build", RunBuild({
+    yield* Ui.session("asset-proc build", RunBuild({
         concurrency: Options.concurrency,
         dryRun: Options.dryRun,
         force: Options.force,
@@ -213,14 +244,16 @@ export const Build = Command.make("build", {
 })).pipe(
     Command.withShortDescription("Build procedures that are not up to date"),
     Command.withDescription(paragraphs(
-        "Builds each procedure whose procedure file, config, documents, references, or input files changed since it was "
-            + "last built, or whose output files are missing. A procedure that fails does not stop the others.",
+        "Builds each procedure that is not up to date: it was never built, its last run failed, its procedure file, config, "
+            + "documents, references, or input files changed since its last run, or one of its verifiers says its outputs are "
+            + "stale or cannot decide. A procedure that fails does not stop the others.",
         "With --dry-run, nothing runs, and each step shows what it would do, such as the prompt that an agent would be "
-            + "given and the command line that would run it."
+            + "given and the command line that would run it. Verifiers still check outputs, so a dry run lists exactly the "
+            + "procedures that a build would run."
     )),
     Command.withExamples([
-        { command: "agent-proc build", description: "Build every procedure that is not up to date" },
-        { command: "agent-proc build Props/Crate.proc.ts --force", description: "Build one procedure, even if it is up to date" },
-        { command: "agent-proc build --dry-run", description: "Show what the build would do" }
+        { command: "asset-proc build", description: "Build every procedure that is not up to date" },
+        { command: "asset-proc build Props/Crate.proc.ts --force", description: "Build one procedure, even if it is up to date" },
+        { command: "asset-proc build --dry-run", description: "Show what the build would do" }
     ])
 );

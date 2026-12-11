@@ -1,7 +1,7 @@
 /**
  * Tests of parsing, collecting and resolving `${{ ... }}` refs.
  *
- * @module @sorrell/agent-proc/Tests/Ref.test
+ * @module asset-proc/Tests/Ref.test
  *
  * @file      Ref.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

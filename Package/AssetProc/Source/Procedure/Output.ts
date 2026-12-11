@@ -1,10 +1,10 @@
 /**
  * Output types, which say what a procedure does with what its steps made, such
  * as copy a file into place or import it into a game engine.
- * `agent-proc.config.ts` declares them, and procedures list instances of them
+ * `asset-proc.config.ts` declares them, and procedures list instances of them
  * in their `outputs`, discriminated by `type`.
  *
- * @module @sorrell/agent-proc/Procedure/Output
+ * @module asset-proc/Procedure/Output
  *
  * @file      Output.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -16,7 +16,7 @@ import { Effect, Path, Schema } from "effect";
 import * as Execute from "../Step/Execute.ts";
 import type { ProcedureContext, ProjectContext, StepServices, ValidationContext } from "../Step/StepContext.ts";
 import type { ScaffoldHints, StepInputs, StepIssue } from "../Step/StepDefinition.ts";
-import type { VerifierInstance } from "../Verify/Verifier.ts";
+import { Verify, type VerifierInstance } from "../Verify/Verifier.ts";
 import type { WithRefProperties } from "./Ref.ts";
 
 /**
@@ -39,8 +39,9 @@ export interface OutputResult
 {
 
     /**
-     * The absolute paths of the files the output wrote. A procedure is not up
-     * to date while any of them is missing.
+     * The absolute paths of the files the output wrote. They are recorded
+     * with the run, and the default `outputs` verifier checks them when the
+     * output type maps its outputs to no verifiers.
      */
     readonly files: ReadonlyArray<string>;
 
@@ -96,10 +97,13 @@ export interface OutputTypeOptions<Name extends string, Inputs extends StepInput
     /**
      * The verifiers that check an output of this type when its procedure does
      * not list its own, or lists `Verify.defaults()`. Without this, the
-     * output's files are checked by their hashes.
+     * output's files are checked by their hashes. It is given the output's
+     * properties with refs to the procedure's directory and the project's root
+     * resolved; properties that hold step output refs are left out, since they
+     * are not known until the procedure runs.
      */
     readonly verify?: (Output: Inputs["Type"], Context: OutputContext) => ReadonlyArray<VerifierInstance>;
-    /** Hints for `agent-proc new`. */
+    /** Hints for `asset-proc new`. */
     readonly scaffold?: ScaffoldHints<Inputs["Encoded"]>;
 }
 
@@ -194,6 +198,8 @@ export const FileOutputType = defineOutputType({
         Effect.mapError((Error: { readonly reason: string }) =>
             new OutputFailedError({ type: "file", reason: Error.reason }))
     ),
+    // A step output ref is only known after the run, so let the fallback check the reported file.
+    verify: (Output) => Output.path === undefined ? [] : [ Verify.files(Output.path) ],
     scaffold: {
         inputs: {
             path: { message: "Where should the file be written, relative to the procedure file?" }
@@ -202,7 +208,7 @@ export const FileOutputType = defineOutputType({
 });
 
 /**
- * The output types that `@sorrell/agent-proc` provides.
+ * The output types that `asset-proc` provides.
  *
  * @since 1.0.0
  */

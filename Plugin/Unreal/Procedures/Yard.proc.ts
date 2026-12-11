@@ -1,7 +1,7 @@
 /**
  *
  *
- * @module agent-proc-monorepo/Plugin/Unreal/Procedures/Yard.proc
+ * @module asset-proc-monorepo/Plugin/Unreal/Procedures/Yard.proc
  *
  * @file      Yard.proc.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -9,7 +9,7 @@
  * @license   MIT
  */
 
-import { AssetProcedure, Ref } from "@sorrell/agent-proc";
+import { AssetProcedure, Ref } from "asset-proc";
 
 export default AssetProcedure({
     name: "Yard",
@@ -31,7 +31,7 @@ export default AssetProcedure({
         {
             type: "unreal.actors",
             source: Ref.output("unreal-python", "file"),
-            level: "/Game/Maps/AgentProcSample",
+            level: "/Game/Maps/AssetProcSample",
             group: "yard"
         }
     ]

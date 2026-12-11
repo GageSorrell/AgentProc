@@ -1,10 +1,10 @@
 /**
  * Whether steps really run, or only record what they would do, for
- * `agent-proc build --dry-run`. The primitives of `Execute` record each
+ * `asset-proc build --dry-run`. The primitives of `Execute` record each
  * intent in both modes. In a dry run they do nothing else, and return
  * placeholder results.
  *
- * @module @sorrell/agent-proc/Step/ExecutionMode
+ * @module asset-proc/Step/ExecutionMode
  *
  * @file      ExecutionMode.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -69,7 +69,7 @@ export class ExecutionMode extends Context.Service<ExecutionMode, {
     readonly dryRun: boolean;
     /** Records an intent, before it is carried out. */
     readonly record: (Intent: Intent) => Effect.Effect<void>;
-}>()("@sorrell/agent-proc/ExecutionMode") {}
+}>()("asset-proc/ExecutionMode") {}
 
 /**
  * Steps really run, and intents are not recorded.

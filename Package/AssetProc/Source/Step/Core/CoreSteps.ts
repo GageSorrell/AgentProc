@@ -1,8 +1,8 @@
 /**
- * The step types that `@sorrell/agent-proc` provides, to be spread into
+ * The step types that `asset-proc` provides, to be spread into
  * `defineConfig`'s `steps`.
  *
- * @module @sorrell/agent-proc/Step/Core/CoreSteps
+ * @module asset-proc/Step/Core/CoreSteps
  *
  * @file      CoreSteps.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

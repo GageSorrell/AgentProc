@@ -2,7 +2,7 @@
  * Tests of the core steps, run as the engine runs them: decoding their inputs
  * first.
  *
- * @module @sorrell/agent-proc/Tests/CoreSteps.test
+ * @module asset-proc/Tests/CoreSteps.test
  *
  * @file      CoreSteps.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -58,7 +58,7 @@ function Check(Step: AnyStepDefinition, Inputs: unknown, Context: StepContext)
 const TempDirectory = Effect.gen(function* ()
 {
     const Fs = yield* FileSystem.FileSystem;
-    return yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-core-" });
+    return yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-core-" });
 });
 
 describe("CoreSteps", () =>
@@ -75,8 +75,8 @@ describe("CoreSteps", () =>
 
     it("name the environment variable of each output", () =>
     {
-        expect(outputVariable("mesh")).toBe("AGENT_PROC_OUTPUT_MESH");
-        expect(outputVariable("lod-0_high")).toBe("AGENT_PROC_OUTPUT_LOD_0_HIGH");
+        expect(outputVariable("mesh")).toBe("ASSET_PROC_OUTPUT_MESH");
+        expect(outputVariable("lod-0_high")).toBe("ASSET_PROC_OUTPUT_LOD_0_HIGH");
     });
 });
 
@@ -94,9 +94,9 @@ describe("program steps", () =>
                 outputs: { placed: { path: PathService.join(Directory, "Placed", "p.txt") } }
             });
             const Result = yield* Run(NodeStep, {
-                code: "const fs=require('fs');const o=JSON.parse(process.env.AGENT_PROC_OUTPUTS);"
+                code: "const fs=require('fs');const o=JSON.parse(process.env.ASSET_PROC_OUTPUTS);"
                     + "for(const [n,p] of Object.entries(o))fs.writeFileSync(p,n);"
-                    + "console.log(process.argv.slice(1).join(' '), process.env.AGENT_PROC_OUTPUT_MESH === o.mesh, process.env.EXTRA)",
+                    + "console.log(process.argv.slice(1).join(' '), process.env.ASSET_PROC_OUTPUT_MESH === o.mesh, process.env.EXTRA)",
                 args: [ "a", "--b" ],
                 env: { EXTRA: "x" },
                 files: { mesh: { path: "Out/Mesh.obj", description: "The mesh." }, placed: {}, loose: {} }
@@ -104,7 +104,7 @@ describe("program steps", () =>
             const Expected = {
                 mesh: PathService.join(Directory, "Out", "Mesh.obj"),
                 placed: PathService.join(Directory, "Placed", "p.txt"),
-                loose: PathService.join(Directory, ".agent-proc", "work", "gen", "loose")
+                loose: PathService.join(Directory, ".asset-proc", "work", "gen", "loose")
             };
             expect(Result.outputs).toEqual({ stdout: "a --b true x\n", ...Expected });
             expect(yield* Fs.readFileString(Expected.loose)).toBe("loose");
@@ -146,7 +146,7 @@ describe("program steps", () =>
             const Directory = yield* TempDirectory;
             const PathService = yield* Path.Path;
             const Result = yield* Run(PythonStep, {
-                code: "import os, sys; open(os.environ['AGENT_PROC_OUTPUT_DATA'], 'w').write(sys.argv[1]); print('ok')",
+                code: "import os, sys; open(os.environ['ASSET_PROC_OUTPUT_DATA'], 'w').write(sys.argv[1]); print('ok')",
                 args: [ "value" ],
                 files: { data: { path: "data.txt" } }
             }, MakeContext({ directory: Directory }));
@@ -230,7 +230,7 @@ describe("prompt", () =>
                 directory: Directory,
                 step: { id: "model", name: "prompt" },
                 procedure: Procedure,
-                agents: { default: ClaudeCode({ executable: "agent-proc-no-such-claude" }) }
+                agents: { default: ClaudeCode({ executable: "asset-proc-no-such-claude" }) }
             });
             const Result = yield* Run(PromptStep, {
                 prompt: "Model a crate.",
@@ -247,12 +247,12 @@ describe("prompt", () =>
                 throw new Error(`Expected an agent intent, but got ${ Intent?._tag }`);
             }
             expect(Intent.runtime).toBe("claude-code");
-            expect(Intent.command.executable).toBe("agent-proc-no-such-claude");
+            expect(Intent.command.executable).toBe("asset-proc-no-such-claude");
             expect(Intent.request.workingDirectory).toBe(Directory);
             expect(Intent.request.mcpServers).toEqual({ unreal: Procedure.mcpServers.unreal });
             expect(Intent.request.directories).toEqual([
                 Directory,
-                `${ Directory }/.agent-proc/work/model`,
+                `${ Directory }/.asset-proc/work/model`,
                 PathService.join(Directory, "Out")
             ]);
             expect(Intent.request.prompt).toContain("# Task\n\nModel a crate.");
@@ -280,7 +280,7 @@ describe("prompt", () =>
                 { path: [ "agent" ], message: "The config has no agent named \"codex\"." }
             ]);
             expect(yield* Check(PromptStep, { prompt: "x", files: Files }, MakeContext({ directory: "/p" }))).toEqual([
-                { path: [], message: "The config has no `default` agent. Add one to `agents` in agent-proc.config.ts." }
+                { path: [], message: "The config has no `default` agent. Add one to `agents` in asset-proc.config.ts." }
             ]);
             expect(() => Schema.decodeUnknownSync(PromptStep.inputs)({ prompt: "x", files: { mesh: {} } })).toThrow();
         }).pipe(Effect.provide(Live)));

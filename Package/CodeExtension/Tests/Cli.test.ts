@@ -2,7 +2,7 @@
  * Tests of finding the workspace's CLI and reading what `validate --json`
  * prints.
  *
- * @module agent-proc-vscode/Tests/Cli.test
+ * @module asset-proc-vscode/Tests/Cli.test
  *
  * @file      Cli.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -43,9 +43,9 @@ describe("parseValidateOutput", () =>
 
     it("says why when the CLI failed", () =>
     {
-        expect(parseValidateOutput(JSON.stringify({ message: "Cannot find agent-proc.config.ts", status: "failed" })))
-            .toEqual(Result.fail("Cannot find agent-proc.config.ts"));
-        expect(parseValidateOutput("")).toEqual(Result.fail("agent-proc validate printed nothing."));
+        expect(parseValidateOutput(JSON.stringify({ message: "Cannot find asset-proc.config.ts", status: "failed" })))
+            .toEqual(Result.fail("Cannot find asset-proc.config.ts"));
+        expect(parseValidateOutput("")).toEqual(Result.fail("asset-proc validate printed nothing."));
         expect(Result.isFailure(parseValidateOutput("plain text"))).toBe(true);
     });
 });
@@ -56,19 +56,19 @@ describe("findCli", () =>
     {
         const Fs = yield* FileSystem.FileSystem;
         const PathService = yield* Path.Path;
-        const Top: string = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-vscode-" });
+        const Top: string = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-vscode-" });
         const Root: string = PathService.join(Top, "Game");
         const Props: string = PathService.join(Root, "Props");
         yield* Fs.makeDirectory(Props, { recursive: true });
-        yield* Fs.writeFileString(PathService.join(Root, "agent-proc.config.ts"), "export default {};\n");
+        yield* Fs.writeFileString(PathService.join(Root, "asset-proc.config.ts"), "export default {};\n");
 
         const Missing = yield* Effect.flip(findCli(Props));
-        expect(Missing.message).toContain("@sorrell/agent-proc is not installed");
+        expect(Missing.message).toContain("asset-proc is not installed");
 
         /* npm workspaces install packages in the repository's node_modules, above the project. */
-        const Package: string = PathService.join(Top, "node_modules", "@sorrell", "agent-proc");
+        const Package: string = PathService.join(Top, "node_modules", "@sorrell", "asset-proc");
         yield* Fs.makeDirectory(Package, { recursive: true });
-        yield* Fs.writeFileString(PathService.join(Package, "package.json"), JSON.stringify({ bin: { "agent-proc": "./Distribution/Bin.js" } }));
+        yield* Fs.writeFileString(PathService.join(Package, "package.json"), JSON.stringify({ bin: { "asset-proc": "./Distribution/Bin.js" } }));
         expect(yield* findProjectRoot(Props)).toBe(Root);
         expect(yield* findCli(Props, "node22")).toEqual({
             bin: PathService.join(Package, "Distribution", "Bin.js"),
@@ -77,6 +77,6 @@ describe("findCli", () =>
         });
 
         const Outside = yield* Effect.flip(findProjectRoot(Top));
-        expect(Outside.message).toContain("There is no agent-proc.config.ts");
+        expect(Outside.message).toContain("There is no asset-proc.config.ts");
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)));
 });

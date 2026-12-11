@@ -1,7 +1,7 @@
 /**
  * A config with two step types and a verifier type, used by the tests.
  *
- * @module @sorrell/agent-proc/Tests/Fixture/Config
+ * @module asset-proc/Tests/Fixture/Config
  *
  * @file      Config.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

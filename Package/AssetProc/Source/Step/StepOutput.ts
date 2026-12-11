@@ -4,7 +4,7 @@
  * step's `execute` returns for it and what `${{ steps.<id>.outputs.<name> }}`
  * resolves to.
  *
- * @module @sorrell/agent-proc/Step/StepOutput
+ * @module asset-proc/Step/StepOutput
  *
  * @file      StepOutput.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -21,7 +21,7 @@ import type { Schema } from "effect";
  */
 export interface StepOutputOptions
 {
-    /** What the output holds, shown to agents and in `agent-proc steps`. */
+    /** What the output holds, shown to agents and in `asset-proc steps`. */
     readonly description?: string;
 }
 

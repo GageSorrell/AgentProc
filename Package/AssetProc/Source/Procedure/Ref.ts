@@ -4,14 +4,14 @@
  *
  * - `${{ steps.<id>.outputs.<name> }}`: an output of an earlier step
  * - `${{ procedure.directory }}`: the directory that holds the procedure file
- * - `${{ project.root }}`: the directory that holds `agent-proc.config.ts`
+ * - `${{ project.root }}`: the directory that holds `asset-proc.config.ts`
  *
  * A string that is exactly one token resolves to the referenced value with its
  * own type, such as a list of files. A token embedded in a longer string is
  * replaced by the value as text: strings as they are, numbers, booleans and
  * big integers with `String`, and anything else as JSON.
  *
- * @module @sorrell/agent-proc/Procedure/Ref
+ * @module asset-proc/Procedure/Ref
  *
  * @file      Ref.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -66,7 +66,7 @@ export type StepOutputToken<Step extends string, Name extends string> = `\${{ st
 export type ProcedureDirectoryToken = "${{ procedure.directory }}";
 
 /**
- * The token for the directory that holds `agent-proc.config.ts`.
+ * The token for the directory that holds `asset-proc.config.ts`.
  *
  * @since 1.0.0
  */
@@ -157,7 +157,7 @@ export function output<const Step extends string, const Name extends string>(
 export const procedureDirectory: ProcedureDirectoryToken = "${{ procedure.directory }}";
 
 /**
- * The token for the directory that holds `agent-proc.config.ts`.
+ * The token for the directory that holds `asset-proc.config.ts`.
  *
  * @since 1.0.0
  */

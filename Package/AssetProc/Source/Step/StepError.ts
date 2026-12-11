@@ -1,7 +1,7 @@
 /**
  * The error with which a step's `execute` fails.
  *
- * @module @sorrell/agent-proc/Step/StepError
+ * @module asset-proc/Step/StepError
  *
  * @file      StepError.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

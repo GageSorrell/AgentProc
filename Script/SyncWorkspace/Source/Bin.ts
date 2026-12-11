@@ -2,10 +2,10 @@
 
 /**
  * The entry point of `npm run unreal:sync`, which regenerates
- * `Plugin/Unreal/AgentProcDev.code-workspace`, then syncs its launch
- * configurations into the monorepo root's `AgentProc.code-workspace`.
+ * `Plugin/Unreal/AssetProcDev.code-workspace`, then syncs its launch
+ * configurations into the monorepo root's `AssetProc.code-workspace`.
  *
- * @module agent-proc-sync-workspace/Bin
+ * @module asset-proc-sync-workspace/Bin
  *
  * @file      Bin.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

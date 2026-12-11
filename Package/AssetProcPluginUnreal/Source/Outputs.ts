@@ -2,12 +2,12 @@
  * The output types of the Unreal plugin:
  *
  * - `unreal.asset` imports a file that a step made as an asset, through
- *   `AgentProcToolset::ImportAsset`.
+ *   `AssetProcToolset::ImportAsset`.
  * - `unreal.actors` places a group of actors in a level, from a JSON file of
- *   placements that a step made, through `AgentProcToolset::PlaceActors`.
+ *   placements that a step made, through `AssetProcToolset::PlaceActors`.
  *   Building it again replaces the group's actors.
  *
- * @module @sorrell/agent-proc-plugin-unreal/Outputs
+ * @module @asset-proc/plugin-unreal/Outputs
  *
  * @file      Outputs.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -15,7 +15,7 @@
  * @license   MIT
  */
 
-import { defineOutputType, ExecutionMode, OutputFailedError, type OutputContext, type OutputResult } from "@sorrell/agent-proc";
+import { defineOutputType, ExecutionMode, OutputFailedError, type OutputContext, type OutputResult } from "asset-proc";
 import { Effect, FileSystem, Path, Result, Schema } from "effect";
 import { decodeActors, toWire, type ActorPlacement } from "./ActorPlacement.ts";
 import type { Connection } from "./Connection.ts";
@@ -87,7 +87,7 @@ export function makeAssetOutput(Link: Connection)
 {
     return defineOutputType({
         name: "unreal.asset",
-        description: "Imports a file that a step made as an asset in the Unreal project, through the AgentProc editor plugin.",
+        description: "Imports a file that a step made as an asset in the Unreal project, through the AssetProc editor plugin.",
         inputs: Schema.Struct({
             source: Schema.NonEmptyString.annotate({ description: "The file to import, usually a step output ref." }),
             destination: PackagePath.annotate({ description: "The asset's package path, such as /Game/Props/SM_Crate." }),
@@ -126,6 +126,7 @@ export function makeAssetOutput(Link: Connection)
                 const Answer = yield* Returned("unreal.asset", "ImportAsset", Imported, Value);
                 return { assets: Answer.assets, files: [] };
             }),
+        verify: (Output) => Output.save === false ? [] : [ { packages: [ Output.destination ], type: "unreal.package-files" } ],
         scaffold: {
             inputs: {
                 destination: { message: "Where should the asset be imported?", placeholder: "/Game/Props/SM_Crate" }
@@ -198,6 +199,8 @@ export function makeActorsOutput(Link: Connection)
                 const Answer = yield* Returned("unreal.actors", "PlaceActors", Placed, Value);
                 return { assets: Answer.actors, files: [] };
             }),
+        /* By default, the group's actors are checked by their hashes in the editor (`unreal.actor-hashes`). */
+        verify: (Output) => [ { group: Output.group, level: Output.level, type: "unreal.actor-hashes" } ],
         scaffold: {
             inputs: {
                 group: { message: "What is the group of actors called?", placeholder: "Crates" },

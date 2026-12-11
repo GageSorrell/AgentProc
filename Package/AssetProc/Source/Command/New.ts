@@ -1,11 +1,11 @@
 /**
- * `agent-proc new`: writes a procedure file. It asks for the procedure's
+ * `asset-proc new`: writes a procedure file. It asks for the procedure's
  * name, directory, documents, references, MCP servers, outputs, and first
  * step, with prompts made from the schemas of the step type and output types.
  * Every answer can be given on the command line instead, which an agent must
  * do: `--output`, `--step`, and `--set key=value`.
  *
- * @module @sorrell/agent-proc/Command/New
+ * @module asset-proc/Command/New
  *
  * @file      New.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -376,7 +376,7 @@ const RunNew = Effect.fn("New.RunNew")(function* (Options: NewOptions)
             placeholder: "Crate",
             validate: (Text: string) => Text.trim() === "" ? "Enter a name." : undefined
         })).trim()
-        : yield* Missing("The procedure's name", "Pass it as the first argument: agent-proc new <name>."));
+        : yield* Missing("The procedure's name", "Pass it as the first argument: asset-proc new <name>."));
     const Directory: string = PathService.resolve(Cwd, Options.directory ?? (Interactive
         ? yield* Ui.text({ initialValue: ".", message: "Which directory should hold it?" })
         : "."));
@@ -557,7 +557,7 @@ const RunNew = Effect.fn("New.RunNew")(function* (Options: NewOptions)
     const Loading = yield* Effect.exit(loadProcedure(Workspace, File));
     if (Exit.isFailure(Loading))
     {
-        return Ui.warned("Wrote the procedure, but it cannot be loaded. Is @sorrell/agent-proc installed?", { file: File, script: Script });
+        return Ui.warned("Wrote the procedure, but it cannot be loaded. Is asset-proc installed?", { file: File, script: Script });
     }
     const Loaded: LoadedProcedure = Loading.value;
     const Issues: ReadonlyArray<ValidationIssue> = yield* validateProcedure(Workspace, Loaded);
@@ -569,7 +569,7 @@ const RunNew = Effect.fn("New.RunNew")(function* (Options: NewOptions)
     const Details = { file: File, id: Loaded.id, issues: Issues, script: Script };
     return Issues.some((Issue: ValidationIssue) => Issue.severity === "error")
         ? Ui.warned(`Wrote ${ Loaded.id }, which has errors to fix before it can be built.`, Details)
-        : Ui.succeeded(`Wrote ${ Loaded.id }. Run ${ Ui.emphasize(`agent-proc build ${ Loaded.id }`) } to build it.`, Details);
+        : Ui.succeeded(`Wrote ${ Loaded.id }. Run ${ Ui.emphasize(`asset-proc build ${ Loaded.id }`) } to build it.`, Details);
 });
 
 /**
@@ -597,7 +597,7 @@ export const New = Command.make("new", {
     step: Flag.String("step").pipe(Flag.optional, Flag.withDescription("The type of the procedure's first step")),
     stepId: Flag.String("step-id").pipe(Flag.optional, Flag.withDescription("The ID of the first step. Its type by default.")),
     yes: Flag.Boolean("yes").pipe(Flag.withDefault(false), Flag.withAlias("y"), Flag.withDescription("Use defaults, and ask nothing"))
-}, (Options) => Ui.session("agent-proc new", RunNew({
+}, (Options) => Ui.session("asset-proc new", RunNew({
     directory: Option.getOrUndefined(Options.directory),
     force: Options.force,
     name: Option.getOrUndefined(Options.name),
@@ -615,9 +615,9 @@ export const New = Command.make("new", {
             + "value that is missing is an error. A step that runs a script gets a stub of it beside the procedure."
     )),
     Command.withExamples([
-        { command: "agent-proc new", description: "Answer prompts to write a procedure" },
+        { command: "asset-proc new", description: "Answer prompts to write a procedure" },
         {
-            command: "agent-proc new Crate --step python --output file --set file.path=./Crate.txt --yes",
+            command: "asset-proc new Crate --step python --output file --set file.path=./Crate.txt --yes",
             description: "Write Crate.proc.ts with a Python step, its script, and a file output"
         }
     ])

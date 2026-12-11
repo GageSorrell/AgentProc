@@ -4,7 +4,7 @@
  * records its intent with `ExecutionMode`, and in a dry run does nothing else
  * and returns a placeholder result.
  *
- * @module @sorrell/agent-proc/Step/Execute
+ * @module asset-proc/Step/Execute
  *
  * @file      Execute.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -16,11 +16,13 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-import { Effect, FileSystem, Path, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Effect, FileSystem, Path } from "effect";
 import type { AgentRuntime, PromptRequest } from "../Agent/AgentRuntime.ts";
 import type { McpServer } from "../Procedure/Inputs.ts";
+import { spawnProgram, type ProgramResult, type SpawnOptions } from "../Utility/SpawnProgram.ts";
 import { Version } from "../Version.ts";
+
+export type { ProgramResult } from "../Utility/SpawnProgram.ts";
 import { ExecutionMode } from "./ExecutionMode.ts";
 import { StepFailedError } from "./StepError.ts";
 
@@ -51,30 +53,10 @@ function Describe(Cause: unknown): string
  *
  * @since 1.0.0
  */
-export interface ProgramOptions
+export interface ProgramOptions extends SpawnOptions
 {
     /** The step instance's `id`, for errors. */
     readonly step: string;
-    readonly executable: string;
-    readonly args?: ReadonlyArray<string>;
-    /** The working directory, the engine's by default. */
-    readonly cwd?: string | undefined;
-    /** Variables added to the environment. */
-    readonly env?: { readonly [Name: string]: string } | undefined;
-    /** Text written to stdin, which is otherwise closed. */
-    readonly stdin?: string | undefined;
-}
-
-/**
- * How a program exited, and what it wrote.
- *
- * @since 1.0.0
- */
-export interface ProgramResult
-{
-    readonly exitCode: number;
-    readonly stdout: string;
-    readonly stderr: string;
 }
 
 /**
@@ -100,28 +82,9 @@ export const program = Effect.fn("Execute.program")(function* (Options: ProgramO
     {
         return { exitCode: 0, stdout: "", stderr: "" } satisfies ProgramResult;
     }
-    const Spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const Command = ChildProcess.make(Options.executable, [ ...Args ], {
-        cwd: Options.cwd,
-        env: Options.env === undefined ? undefined : { ...Options.env },
-        extendEnv: true,
-        stdin: Options.stdin === undefined ? "ignore" : Stream.make(new TextEncoder().encode(Options.stdin))
-    });
-    const Result: ProgramResult = yield* Effect.scoped(Effect.gen(function* ()
-    {
-        const Handle = yield* Spawner.spawn(Command);
-        const [ Stdout, Stderr, ExitCode ] = yield* Effect.all(
-            [
-                Stream.mkString(Stream.decodeText(Handle.stdout)),
-                Stream.mkString(Stream.decodeText(Handle.stderr)),
-                Handle.exitCode
-            ],
-            { concurrency: "unbounded" }
-        );
-        return { exitCode: Number(ExitCode), stdout: Stdout, stderr: Stderr };
-    })).pipe(Effect.mapError((Error) => new StepFailedError({
+    const Result: ProgramResult = yield* spawnProgram(Options).pipe(Effect.mapError((Error) => new StepFailedError({
         step: Options.step,
-        reason: `Could not run "${ Options.executable }": ${ Error.message }`
+        reason: Error.message
     })));
     if (Result.exitCode !== 0)
     {
@@ -373,7 +336,7 @@ export const mcpTool = Effect.fn("Execute.mcpTool")(function* (Options: McpToolO
         try: async (Signal: AbortSignal) =>
         {
             const Deadline = AbortSignal.any([ Signal, AbortSignal.timeout(Timeout) ]);
-            const Session = new Client({ name: "agent-proc", version: Version });
+            const Session = new Client({ name: "asset-proc", version: Version });
             try
             {
                 await Session.connect(MakeTransport(Options.server, Options.cwd), { signal: Deadline, timeout: Timeout });

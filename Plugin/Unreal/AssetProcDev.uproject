@@ -1,13 +1,18 @@
 {
 	"FileVersion": 3,
 	"EngineAssociation": "{76F61BAB-44D6-B614-DBD6-74A9EA2B5B0B}",
-	"Category": "AgentProc",
-	"Description": "The host project for developing the AgentProc Unreal Engine editor plugin.",
+	"Category": "AssetProc",
+	"Description": "The host project for developing the AssetProc Unreal Engine editor plugin.",
 	"Modules": [
 		{
-			"Name": "AgentProcDev",
+			"Name": "AssetProcDev",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "AssetProcDevEditor",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit"
 		}
 	],
 	"Plugins": [
@@ -31,7 +36,7 @@
 			"Enabled": true
 		},
 		{
-			"Name": "AgentProc",
+			"Name": "AssetProc",
 			"Enabled": true
 		}
 	]

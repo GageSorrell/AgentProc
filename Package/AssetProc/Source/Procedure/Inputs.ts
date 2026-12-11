@@ -5,7 +5,7 @@
  *
  * Relative paths are relative to the directory that holds the procedure file.
  *
- * @module @sorrell/agent-proc/Procedure/Inputs
+ * @module asset-proc/Procedure/Inputs
  *
  * @file      Inputs.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

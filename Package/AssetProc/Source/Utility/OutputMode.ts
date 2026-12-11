@@ -5,7 +5,7 @@
  * that is captured rather than shown in a terminal), which Clack's repainting
  * would otherwise fill with redrawn frames.
  *
- * @module @sorrell/agent-proc/Utility/OutputMode
+ * @module asset-proc/Utility/OutputMode
  *
  * @file      OutputMode.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -29,7 +29,7 @@ export type OutputModeName = "agent" | "human";
  *
  * @since 1.0.0
  */
-export const OutputModeVariable = "AGENT_PROC_OUTPUT";
+export const OutputModeVariable = "ASSET_PROC_OUTPUT";
 
 /**
  * Environment variables that coding agents set in the shells that they run
@@ -50,7 +50,7 @@ export const AgentVariables: ReadonlyArray<string> = [
 ];
 
 /**
- * `AGENT_PROC_OUTPUT` is set to something other than `agent` or `human`.
+ * `ASSET_PROC_OUTPUT` is set to something other than `agent` or `human`.
  *
  * @since 1.0.0
  */
@@ -80,11 +80,11 @@ export interface OutputModeInputs
 }
 
 /**
- * Decides how the CLI renders its output: `AGENT_PROC_OUTPUT` decides when it
+ * Decides how the CLI renders its output: `ASSET_PROC_OUTPUT` decides when it
  * is set; otherwise an agent's environment variable, CI, or a stdout that is
  * not a terminal selects `"agent"`, and anything else selects `"human"`.
  *
- * @throws {InvalidOutputModeError} When `AGENT_PROC_OUTPUT` is invalid.
+ * @throws {InvalidOutputModeError} When `ASSET_PROC_OUTPUT` is invalid.
  * @since 1.0.0
  */
 export function detectOutputMode(Inputs: OutputModeInputs): OutputModeName
@@ -123,7 +123,7 @@ let Detected: OutputModeName | undefined = undefined;
 
 /**
  * The output mode of this process, detected once. An invalid
- * `AGENT_PROC_OUTPUT` falls back to `"agent"`, since `Bin.ts` rejects it
+ * `ASSET_PROC_OUTPUT` falls back to `"agent"`, since `Bin.ts` rejects it
  * before any command runs.
  *
  * @since 1.0.0
@@ -145,7 +145,7 @@ export function processOutputMode(): OutputModeName
 }
 
 /**
- * Checks `AGENT_PROC_OUTPUT` for this process, returning the error to report
+ * Checks `ASSET_PROC_OUTPUT` for this process, returning the error to report
  * when it is invalid.
  *
  * @since 1.0.0
@@ -169,6 +169,6 @@ export function validateProcessOutputMode(): InvalidOutputModeError | undefined
  *
  * @since 1.0.0
  */
-export const OutputMode = Context.Reference<OutputModeName>("@sorrell/agent-proc/OutputMode", {
+export const OutputMode = Context.Reference<OutputModeName>("asset-proc/OutputMode", {
     defaultValue: processOutputMode
 });

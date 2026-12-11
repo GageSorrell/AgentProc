@@ -1,8 +1,8 @@
 {
-  "name": "agent-proc-sync-workspace",
+  "name": "asset-proc-sync-workspace",
   "version": "1.0.0",
   "private": true,
-  "description": "Regenerates the AgentProcDev Unreal project's code workspace file, then syncs its launch configurations into the monorepo root's code workspace file.",
+  "description": "Regenerates the AssetProcDev Unreal project's code workspace file, then syncs its launch configurations into the monorepo root's code workspace file.",
   "license": "MIT",
   "author": "Gage Sorrell <gage@sorrell.sh>",
   "type": "module",
@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.8.1",
-    "@effect/platform-node": "^4.0.0-rc.117",
-    "effect": "^4.0.0-rc.117",
+    "@effect/platform-node": "^4.2.1",
+    "effect": "^4.2.1",
     "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {

@@ -1,10 +1,10 @@
 /**
- * Loads a project: finds `agent-proc.config.ts` by walking up from a
+ * Loads a project: finds `asset-proc.config.ts` by walking up from a
  * directory, imports it and the procedure files with `tsx`, and finds the
  * procedure files by the config's globs. Each import uses a fresh `tsx`
  * namespace, so a file that changed is loaded again.
  *
- * @module @sorrell/agent-proc/Engine/Load
+ * @module asset-proc/Engine/Load
  *
  * @file      Load.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -21,7 +21,7 @@ import { findFiles } from "./Glob.ts";
 import { ConfigFileName, ConfigNotFoundError, LoadError, type LoadedProcedure, type Project } from "./Project.ts";
 
 /**
- * Finds `agent-proc.config.ts` in a directory or the nearest of its ancestors.
+ * Finds `asset-proc.config.ts` in a directory or the nearest of its ancestors.
  *
  * @since 1.0.0
  */
@@ -101,7 +101,7 @@ export const loadProject = Effect.fn("Load.loadProject")(function* (ConfigFile: 
 });
 
 /**
- * Finds `agent-proc.config.ts` from a directory and loads it.
+ * Finds `asset-proc.config.ts` from a directory and loads it.
  *
  * @since 1.0.0
  */

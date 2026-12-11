@@ -1,8 +1,8 @@
 /**
- * `Unreal()`, which makes the plugin that `agent-proc.config.ts` spreads into
- * its steps and output types.
+ * `Unreal()`, which makes the plugin that `asset-proc.config.ts` spreads into
+ * its steps, output types and verifier types.
  *
- * @module @sorrell/agent-proc-plugin-unreal/Unreal
+ * @module @asset-proc/plugin-unreal/Unreal
  *
  * @file      Unreal.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -10,11 +10,13 @@
  * @license   MIT
  */
 
-import { McpServer } from "@sorrell/agent-proc";
+import { McpServer } from "asset-proc";
 import { makeConnection, type ConnectionOptions } from "./Connection.ts";
 import { DefaultHost, DefaultPort, DefaultUrlPath, endpointUrl } from "./Editor.ts";
 import { makeActorsOutput, makeAssetOutput } from "./Outputs.ts";
+import { makePackageFilesVerifier } from "./PackageFiles.ts";
 import { makePythonStep } from "./PythonStep.ts";
+import { makeActorHashesVerifier } from "./Verifiers.ts";
 
 /**
  * Where an agent reaches Unreal Editor's MCP server, as `UnrealMcp()` takes it.
@@ -50,8 +52,8 @@ export function UnrealMcp(Options: UnrealMcpOptions = {}): McpServer
 }
 
 /**
- * Makes the Unreal plugin: the `unreal-python` step, and the `unreal.asset`
- * and `unreal.actors` output types.
+ * Makes the Unreal plugin: the `unreal-python` step, the `unreal.asset` and
+ * `unreal.actors` output types, and their package-file and actor-hash verifiers.
  *
  * @example
  * ```ts
@@ -59,7 +61,8 @@ export function UnrealMcp(Options: UnrealMcpOptions = {}): McpServer
  *
  * export default defineConfig({
  *     steps: [ ...CoreSteps, ...UnrealPlugin.steps ],
- *     outputs: [ ...CoreOutputs, ...UnrealPlugin.outputs ]
+ *     outputs: [ ...CoreOutputs, ...UnrealPlugin.outputs ],
+ *     verifiers: [ ...CoreVerifiers, ...UnrealPlugin.verifiers ]
  * });
  * ```
  *
@@ -72,6 +75,7 @@ export function Unreal(Options: ConnectionOptions = {})
         /** Unreal Editor's MCP server, at the port that `Unreal()` was given, or the editor's default. */
         mcp: (): McpServer => UnrealMcp(Options),
         outputs: [ makeAssetOutput(Connection), makeActorsOutput(Connection) ] as const,
-        steps: [ makePythonStep(Connection) ] as const
+        steps: [ makePythonStep(Connection) ] as const,
+        verifiers: [ makeActorHashesVerifier(Connection), makePackageFilesVerifier(Options.project) ] as const
     };
 }

@@ -2,7 +2,7 @@
  * Validates procedure files with the workspace's CLI, and shows their issues
  * as diagnostics at the parts of the files that they are about.
  *
- * @module agent-proc-vscode/Diagnostics
+ * @module asset-proc-vscode/Diagnostics
  *
  * @file      Diagnostics.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -50,7 +50,7 @@ export type ExtensionRuntime = ManagedRuntime.ManagedRuntime<NodeServices.NodeSe
  */
 export class ProcedureDiagnostics implements Vscode.Disposable
 {
-    private readonly Collection: Vscode.DiagnosticCollection = Vscode.languages.createDiagnosticCollection("agent-proc");
+    private readonly Collection: Vscode.DiagnosticCollection = Vscode.languages.createDiagnosticCollection("asset-proc");
 
     /** The latest run for each project root, so that an older run never overwrites a newer one. */
     private readonly Generations: Map<string, number> = new Map();
@@ -79,7 +79,7 @@ export class ProcedureDiagnostics implements Vscode.Disposable
     public async validate(Files: ReadonlyArray<Vscode.Uri>): Promise<void>
     {
         const ByRoot: Map<string, { readonly node: string; readonly bin: string; readonly root: string; readonly files: Array<string>; all: boolean }> = new Map();
-        const Node: string = Vscode.workspace.getConfiguration("agentProc").get<string>("node", "node");
+        const Node: string = Vscode.workspace.getConfiguration("assetProc").get<string>("node", "node");
         for (const Uri of Files)
         {
             const Found = await this.Runtime.runPromise(findCli(Uri.fsPath.replace(/[\\/][^\\/]*$/u, ""), Node).pipe(Effect.result));
@@ -181,6 +181,6 @@ export function toDiagnostic(Issue: ValidationIssue, Text: string | undefined, D
         `${ Issue.message }${ Where }`,
         Issue.severity === "error" ? Vscode.DiagnosticSeverity.Error : Vscode.DiagnosticSeverity.Warning
     );
-    Diagnostic.source = Issue.source === undefined ? "agent-proc" : `agent-proc (${ Issue.source })`;
+    Diagnostic.source = Issue.source === undefined ? "asset-proc" : `asset-proc (${ Issue.source })`;
     return Diagnostic;
 }

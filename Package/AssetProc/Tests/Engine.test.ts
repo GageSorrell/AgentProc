@@ -2,7 +2,7 @@
  * Tests of the engine: loading a project, validating procedures, running them,
  * and skipping the ones that are up to date.
  *
- * @module @sorrell/agent-proc/Tests/Engine.test
+ * @module asset-proc/Tests/Engine.test
  *
  * @file      Engine.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -10,10 +10,13 @@
  * @license   MIT
  */
 
+import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { rm } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import { Duration, Effect, Exit, FileSystem, Path, Schema } from "effect";
+import { Deferred, Duration, Effect, Exit, Fiber, FileSystem, Path, Schema } from "effect";
 import { toRegExp } from "../Source/Engine/Glob.ts";
 import {
     build,
@@ -39,6 +42,9 @@ import {
     type Project,
     type ValidationIssue
 } from "../Source/Index.ts";
+import { makeDolt } from "../Source/History/Dolt.ts";
+import { HistoryConfigFileName, HistoryDirectoryName, HistoryRef, makeHistory } from "../Source/History/History.ts";
+import { hashText } from "../Source/Utility/Hash.ts";
 import { CountVerifier, EchoStep, ScriptStep } from "./Fixture/Config.ts";
 
 /**
@@ -82,15 +88,15 @@ const Config: AnyConfig = defineConfig({ steps: [ EchoStep, ScriptStep, SleepSte
 const Live = NodeServices.layer;
 
 /**
- * A temporary project with `Config` and an `agent-proc.config.ts` file whose
+ * A temporary project with `Config` and an `asset-proc.config.ts` file whose
  * contents can be changed to change the fingerprint.
  */
 const MakeProject = Effect.fn("MakeProject")(function* (ConfigText: string = "// config\n")
 {
     const Fs = yield* FileSystem.FileSystem;
     const PathService = yield* Path.Path;
-    const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-engine-" });
-    const ConfigFile: string = PathService.join(Root, "agent-proc.config.ts");
+    const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-engine-" });
+    const ConfigFile: string = PathService.join(Root, "asset-proc.config.ts");
     yield* Fs.writeFileString(ConfigFile, ConfigText);
     return { config: Config, configFile: ConfigFile, root: Root } satisfies Project;
 });
@@ -157,10 +163,10 @@ describe("Load", () =>
     {
         const Fs = yield* FileSystem.FileSystem;
         const PathService = yield* Path.Path;
-        const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-load-" });
+        const Root: string = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-load-" });
         const Fixture: string = pathToFileURL(PathService.resolve(import.meta.dirname, "Fixture", "Config.ts")).href;
         const Source: string = pathToFileURL(PathService.resolve(import.meta.dirname, "..", "Source", "Index.ts")).href;
-        yield* Fs.writeFileString(PathService.join(Root, "agent-proc.config.ts"), `export { TestConfig as default } from "${ Fixture }";\n`);
+        yield* Fs.writeFileString(PathService.join(Root, "asset-proc.config.ts"), `export { TestConfig as default } from "${ Fixture }";\n`);
         const Props: string = PathService.join(Root, "Props", "Wood");
         yield* Fs.makeDirectory(Props, { recursive: true });
         const ProcedureText = (Message: string): string => `import { AssetProcedure } from "${ Source }";\n`
@@ -169,7 +175,7 @@ describe("Load", () =>
         yield* Fs.makeDirectory(PathService.join(Root, "node_modules", "x"), { recursive: true });
         yield* Fs.writeFileString(PathService.join(Root, "node_modules", "x", "Ignored.proc.ts"), "export default 1;\n");
 
-        expect(yield* findConfig(Props)).toBe(PathService.join(Root, "agent-proc.config.ts"));
+        expect(yield* findConfig(Props)).toBe(PathService.join(Root, "asset-proc.config.ts"));
         const TestProject = yield* findProject(Props);
         expect(TestProject.root).toBe(Root);
         expect(TestProject.config.steps.map((Step) => Step.name)).toEqual([ "echo", "script" ]);
@@ -334,7 +340,7 @@ describe("validateProcedure: inputs", () =>
     {
         const Found = validateConfig({
             config: defineConfig({ steps: [ EchoStep, EchoStep ] }),
-            configFile: "/project/agent-proc.config.ts",
+            configFile: "/project/asset-proc.config.ts",
             root: "/project"
         });
         expect(Found).toHaveLength(1);
@@ -377,7 +383,9 @@ describe("validateProcedure: verifiers", () =>
 
     it.effect("rejects verifiers when the config has no verifier types", () => Effect.gen(function* ()
     {
-        const Found = yield* Issues({ strategy: [], verify: [ { type: "count", file: "a.txt", count: 1 } ] });
+        const TestProject: Project = { ...(yield* MakeProject()), config: defineConfig({ steps: [], verifiers: [] }) };
+        const Loaded = yield* MakeProcedure(TestProject, { strategy: [], verify: [ { type: "count", file: "a.txt", count: 1 } ] });
+        const Found = yield* validateProcedure(TestProject, Loaded);
         expect(At(Found, "verify", 0, "type")?.message).toBe("There is no verifier type \"count\". The config has none.");
     }).pipe(Effect.provide(Live)));
 
@@ -392,7 +400,7 @@ describe("validateProcedure: verifiers", () =>
         const Defaults = { ...CountVerifier, name: "defaults" };
         const Found = validateConfig({
             config: defineConfig({ steps: [ EchoStep ], verifiers: [ CountVerifier, CountVerifier, Defaults ] }),
-            configFile: "/project/agent-proc.config.ts",
+            configFile: "/project/asset-proc.config.ts",
             root: "/project"
         });
         expect(Found.map((Issue) => Issue.path)).toEqual([ [ "verifiers", 1, "name" ], [ "verifiers", 2, "name" ] ]);
@@ -437,7 +445,7 @@ describe("State.fingerprint", () =>
         expect(One).toEqual(Two);
         expect(One.version).toBe(State.FingerprintVersion);
         expect(One.inputs.map((Input) => [ Input.label, Input.path ])).toEqual([
-            [ "config", "agent-proc.config.ts" ],
+            [ "config", "asset-proc.config.ts" ],
             [ "procedure", "Props/Crate.proc.ts" ],
             [ "document:design", "Props/Design.md" ],
             [ "reference:gone", "Props/Gone.png" ],
@@ -536,7 +544,7 @@ describe("runProcedure", () =>
         expect(Raised).toBeInstanceOf(StepFailedError);
         expect((Raised as StepFailedError).step).toBe("broken");
 
-        const Logs: string = PathService.join(TestProject.root, ".agent-proc", "logs", "Crate.proc.ts", "run");
+        const Logs: string = PathService.join(TestProject.root, ".asset-proc", "logs", "Crate.proc.ts", "run");
         expect(yield* Fs.readFileString(PathService.join(Logs, "broken.log"))).toContain("failed: ");
         expect(yield* Fs.readFileString(PathService.join(Logs, "slow.log"))).toContain(", interrupted");
         expect(yield* Fs.exists(PathService.join(Logs, "never.log"))).toBe(false);
@@ -556,15 +564,15 @@ describe("runProcedure", () =>
         expect(Dry.dryRun).toBe(true);
         expect(Dry.steps[0]!.intents.map((Intent) => Intent._tag)).toEqual([ "WriteFile" ]);
         expect(Dry.outputs[0]!.intents.map((Intent) => Intent._tag)).toEqual([ "CopyFile" ]);
-        expect(yield* Fs.exists(PathService.join(TestProject.root, ".agent-proc"))).toBe(false);
+        expect(yield* Fs.exists(PathService.join(TestProject.root, ".asset-proc"))).toBe(false);
         expect(yield* Fs.exists(PathService.join(TestProject.root, "Props", "Out", "Crate.txt"))).toBe(false);
 
         const Run = yield* runProcedure(TestProject, Loaded, { runId: "real" });
-        const Made: string = PathService.join(TestProject.root, ".agent-proc", "work", "Props", "Crate.proc.ts", "make", "file");
+        const Made: string = PathService.join(TestProject.root, ".asset-proc", "work", "Props", "Crate.proc.ts", "make", "file");
         expect(Run.steps[0]!.outputs).toEqual({ file: Made });
         expect(Run.outputs).toEqual([ expect.objectContaining({ files: [ PathService.join(TestProject.root, "Props", "Out", "Crate.txt") ] }) ]);
         expect(yield* Fs.readFileString(PathService.join(TestProject.root, "Props", "Out", "Crate.txt"))).toBe("crate");
-        expect(Run.logDirectory).toBe(PathService.join(TestProject.root, ".agent-proc", "logs", "Props", "Crate.proc.ts", "real"));
+        expect(Run.logDirectory).toBe(PathService.join(TestProject.root, ".asset-proc", "logs", "Props", "Crate.proc.ts", "real"));
         const StepLog: string = yield* Fs.readFileString(PathService.join(Run.logDirectory, "make.log"));
         expect(StepLog).toContain("step: make (write)");
         expect(StepLog).toContain("\"_tag\": \"WriteFile\"");
@@ -580,6 +588,143 @@ describe("runProcedure", () =>
         expect(Raised).toBeInstanceOf(ProcedureInvalidError);
         expect(Raised.message).toContain("The procedure Crate.proc.ts has 1 error, so it was not run:");
     }).pipe(Effect.provide(Live)));
+});
+
+describe("Generation history", () =>
+{
+    const Fixture = Effect.gen(function* ()
+    {
+        const Fs = yield* FileSystem.FileSystem;
+        const Paths = yield* Path.Path;
+        const root = yield* Effect.acquireRelease(
+            Fs.makeTempDirectory({ prefix: "asset-proc-engine-history-" }),
+            (Directory) => Effect.promise(() => rm(Directory, { recursive: true, force: true, maxRetries: 15, retryDelay: 100 }))
+        );
+        const configFile = Paths.join(root, "asset-proc.config.ts");
+        const HistoryDirectory = Paths.join(root, HistoryDirectoryName);
+        const ConfigFile = Paths.join(HistoryDirectory, HistoryConfigFileName);
+        yield* Fs.writeFileString(configFile, "// config\n");
+        yield* Fs.makeDirectory(HistoryDirectory);
+        yield* Fs.writeFileString(ConfigFile, JSON.stringify({ ref: HistoryRef }));
+
+        const Project = { config: Config, configFile, root };
+        const Source = pathToFileURL(Paths.resolve(import.meta.dirname, "..", "Source", "Index.ts")).href;
+        const writeProcedure = (File: string, Definition: object) =>
+            Fs.writeFileString(Paths.join(root, File), `import { AssetProcedure } from "${ Source }";\n`
+                + `export default AssetProcedure(${ JSON.stringify({ name: "Crate", ...Definition }) });\n`);
+
+        return { Project, ConfigFile, Database: Paths.join(HistoryDirectory, "history"), writeProcedure };
+    });
+
+    const HasDolt = spawnSync("dolt", [ "version" ], { stdio: "ignore" }).status === 0;
+
+    it.live("warns and succeeds with Dolt absent from PATH", () => Effect.gen(function* ()
+    {
+        const FixtureProject = yield* Fixture;
+        yield* FixtureProject.writeProcedure("Good.proc.ts", {
+            strategy: [ { id: "echo", step: "echo", inputs: { message: "hi" } } ]
+        });
+        const Paths = yield* Path.Path;
+        const Result = yield* Effect.scoped(Effect.gen(function* ()
+        {
+            yield* Effect.acquireRelease(Effect.sync(() =>
+            {
+                const Previous = process.env.PATH;
+                // Use a real, empty PATH entry so executable lookup cannot fall back to system defaults.
+                process.env.PATH = Paths.dirname(FixtureProject.ConfigFile);
+                return Previous;
+            }), (Previous) => Effect.sync(() =>
+            {
+                if (Previous === undefined) delete process.env.PATH;
+                else process.env.PATH = Previous;
+            }));
+            return yield* build(FixtureProject.Project);
+        }));
+        expect(Result[0]).toMatchObject({ status: "built" });
+        expect(Result[0]?.warnings).toContainEqual(expect.stringContaining("Install Dolt"));
+    }).pipe(Effect.provide(Live)), 30_000);
+
+    it.live("leaves history untouched on dry runs and when the opt-in file is absent", () => Effect.gen(function* ()
+    {
+        const Fs = yield* FileSystem.FileSystem;
+        const { Project, ConfigFile, Database, writeProcedure } = yield* Fixture;
+        yield* writeProcedure("Good.proc.ts", { strategy: [ { id: "echo", step: "echo", inputs: { message: "hi" } } ] });
+        expect((yield* build(Project, { dryRun: true }))[0]).toMatchObject({ status: "built" });
+        expect(yield* Fs.exists(Database)).toBe(false);
+        yield* Fs.remove(ConfigFile);
+        expect((yield* build(Project))[0]).toMatchObject({
+            status: "built", result: { runId: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/u) }
+        });
+        expect(yield* Fs.exists(Database)).toBe(false);
+        expect(yield* Fs.exists(ConfigFile)).toBe(false);
+    }).pipe(Effect.provide(Live)), 30_000);
+
+    describe.skipIf(!HasDolt)("with Dolt installed", () =>
+    {
+        it.live("commits each successful, failed, and interrupted run once", () => Effect.gen(function* ()
+        {
+            const Fs = yield* FileSystem.FileSystem;
+            const { Project, Database, writeProcedure } = yield* Fixture;
+            yield* writeProcedure("Good.proc.ts", {
+                strategy: [ { id: "make", step: "write", inputs: { contents: "crate\r\n" } } ],
+                outputs: [ { type: "file", source: Ref.output("make", "file"), path: "./Crate.txt" } ]
+            });
+            yield* writeProcedure("Bad.proc.ts", {
+                strategy: [
+                    { id: "first", step: "echo", inputs: { message: "hi" } },
+                    { id: "broken", step: "sleep", inputs: { delay: 1, fail: true } }
+                ]
+            });
+            const Entries = yield* build(Project, { concurrency: 2, force: true });
+            expect(Entries.map((Entry) => Entry.status)).toEqual([ "failed", "built" ]);
+            expect(Entries.flatMap((Entry) => Entry.warnings ?? [])).toEqual([]);
+            const Store = yield* makeHistory(Project.root);
+            const Good = Entries[1]!;
+            const GoodId = Good.result!.runId;
+            expect(GoodId).toMatch(/^[0-9a-f-]{36}$/u);
+            const Bad = (yield* Store.runs({ procedure: "Bad.proc.ts" }))[0]!;
+            expect(yield* Store.run(GoodId)).toMatchObject({
+                id: GoodId, procedureId: "Good.proc.ts", status: "succeeded", forced: true,
+                inputFingerprint: Good.freshness?.fingerprint.fingerprint, fingerprintVersion: State.FingerprintVersion,
+                inputs: Good.freshness?.fingerprint.inputs,
+                outputs: [ { path: "Crate.txt", type: "file", sha256: hashText("crate\n"), bytes: 7 } ],
+                steps: [ { stepId: "make", status: "succeeded", error: null } ],
+                verifications: [ { type: "files", position: 0, baseline: expect.stringContaining(hashText("crate\n")) } ]
+            });
+            expect(yield* Fs.exists(Good.result!.logDirectory)).toBe(true);
+            expect(yield* Store.run(Bad.id)).toMatchObject({
+                procedureId: "Bad.proc.ts", status: "failed", error: expect.stringContaining("It was told to fail."),
+                steps: [
+                    { stepId: "broken", status: "failed", error: expect.stringContaining("It was told to fail.") },
+                    { stepId: "first", status: "succeeded" }
+                ]
+            });
+
+            const Started = yield* Deferred.make<void>();
+            const PauseStep = defineStep({
+                name: "pause", description: "Waits until interrupted.", inputs: Schema.Struct({}), outputs: {},
+                execute: () => Deferred.succeed(Started, undefined).pipe(Effect.andThen(Effect.never))
+            });
+            const InterruptedProject = { ...Project, config: defineConfig({ steps: [ PauseStep ] }) };
+            const Loaded = yield* MakeProcedure(InterruptedProject, {
+                strategy: [ { id: "paused", step: "pause", inputs: {} } ]
+            }, "Interrupted.proc.ts");
+            const InterruptedId = randomUUID();
+            const FiberRun = yield* Effect.forkScoped(runProcedure(InterruptedProject, Loaded, { runId: InterruptedId }));
+            yield* Deferred.await(Started);
+            yield* Fiber.interrupt(FiberRun);
+            expect(yield* Store.run(InterruptedId)).toMatchObject({
+                id: InterruptedId, status: "interrupted", steps: [ { stepId: "paused", status: "interrupted" } ]
+            });
+            expect(yield* Store.runs()).toHaveLength(3);
+            const Commits = yield* makeDolt(Database).query<{ message: string }>("SELECT message FROM dolt_log;");
+            expect(Commits.filter((Commit) => Commit.message.startsWith("run ")).map((Commit) => Commit.message).sort()).toEqual([
+                `run Bad.proc.ts failed ${ Bad.id }`,
+                `run Good.proc.ts succeeded ${ GoodId }`,
+                `run Interrupted.proc.ts interrupted ${ InterruptedId }`
+            ]);
+        }).pipe(Effect.provide(Live)), 120_000);
+    });
 });
 
 describe("State and build", () =>
@@ -612,7 +757,14 @@ describe("State and build", () =>
 
         expect(yield* Statuses(TestProject)).toEqual([ [ "Crate.proc.ts", "built", "never-built" ] ]);
         const Recorded = (yield* State.readState(TestProject)).procedures["Crate.proc.ts"];
-        expect(Recorded).toMatchObject({ files: [ "Crate.txt" ], assets: [] });
+        expect(Recorded).toMatchObject({
+            assets: [],
+            files: [ "Crate.txt" ],
+            fingerprintVersion: State.FingerprintVersion,
+            status: "succeeded",
+            verifiers: [ { type: "files", position: 0, baseline: { hashVersion: 1, files: { "Crate.txt": expect.stringMatching(/^[a-f0-9]{64}$/u) } } } ]
+        });
+        expect(Recorded?.inputs.map((Input) => Input.label)).toEqual([ "config", "procedure", "document:design" ]);
         expect(yield* Statuses(TestProject)).toEqual([ [ "Crate.proc.ts", "skipped", "up-to-date" ] ]);
         expect(yield* Statuses(TestProject, { force: true })).toEqual([ [ "Crate.proc.ts", "built", "up-to-date" ] ]);
 
@@ -621,18 +773,32 @@ describe("State and build", () =>
         expect(yield* Statuses(TestProject)).toEqual([ [ "Crate.proc.ts", "built", "changed" ] ]);
         expect(yield* Statuses(TestProject)).toEqual([ [ "Crate.proc.ts", "skipped", "up-to-date" ] ]);
 
-        /* A document changes. */
+        /* A document changes, and the change is named. */
         yield* Fs.writeFileString(PathService.join(TestProject.root, "Design.md"), "A metal crate.");
-        expect(yield* Statuses(TestProject)).toEqual([ [ "Crate.proc.ts", "built", "changed" ] ]);
+        const Changed = (yield* build(TestProject))[0]!;
+        expect(Changed).toMatchObject({ status: "built" });
+        expect(Changed.freshness).toMatchObject({
+            inputs: [ { change: "changed", label: "document:design", path: "Design.md" } ],
+            status: "changed"
+        });
+        expect(State.describeFreshness(Changed.freshness!)).toBe("the inputs changed: Design.md (document:design) was changed");
 
         /* The config changes. */
         yield* Fs.writeFileString(TestProject.configFile, "// config, changed\n");
         expect(yield* Statuses(TestProject)).toEqual([ [ "Crate.proc.ts", "built", "changed" ] ]);
 
-        /* An output file is removed. */
-        yield* Fs.remove(PathService.join(TestProject.root, "Crate.txt"));
-        expect(yield* Statuses(TestProject)).toEqual([ [ "Crate.proc.ts", "built", "outputs-missing" ] ]);
-        expect(yield* Statuses(TestProject)).toEqual([ [ "Crate.proc.ts", "skipped", "up-to-date" ] ]);
+        const OutputFile = PathService.join(TestProject.root, "Crate.txt");
+        yield* Fs.writeFileString(OutputFile, "edited");
+        expect((yield* build(TestProject))[0]).toMatchObject({
+            freshness: { reason: "Crate.txt was changed", status: "stale" },
+            status: "built"
+        });
+
+        yield* Fs.remove(OutputFile);
+        expect((yield* build(TestProject))[0]).toMatchObject({
+            freshness: { reason: "Crate.txt is missing", status: "stale" },
+            status: "built"
+        });
 
         /* A dry run records nothing. */
         yield* Fs.writeFileString(PathService.join(TestProject.root, "Design.md"), "A crate.");
@@ -663,7 +829,12 @@ describe("State and build", () =>
         ]);
         expect(Entries[0]!.message).toContain("It was told to fail.");
         expect(Entries[3]!.message).toContain("is not a procedure");
-        expect(Object.keys((yield* State.readState(TestProject)).procedures)).toEqual([ "C.proc.ts" ]);
+        /* The failed run is recorded, so the next build runs it; the invalid procedures did not run, so they are not. */
+        const Recorded = (yield* State.readState(TestProject)).procedures;
+        expect(Object.keys(Recorded).sort()).toEqual([ "A.proc.ts", "C.proc.ts" ]);
+        expect(Recorded["A.proc.ts"]).toMatchObject({ files: [], status: "failed", verifiers: [] });
+        expect(Recorded["C.proc.ts"]).toMatchObject({ status: "succeeded" });
+        expect((yield* build(TestProject, { procedures: [ "A.proc.ts" ] }))[0]!.freshness?.status).toBe("last-run-failed");
 
         /* Only the named procedures are built. */
         const Named = yield* build(TestProject, { procedures: [ "C.proc.ts" ], force: true });
@@ -677,10 +848,12 @@ describe("State and build", () =>
         const File: string = yield* State.statePath(TestProject);
         expect(yield* State.readState(TestProject)).toEqual(State.EmptyState);
         yield* State.writeState(TestProject, State.EmptyState);
-        expect(yield* Fs.readFileString(File)).toContain("\"version\": 1");
+        expect(yield* Fs.readFileString(File)).toContain("\"version\": 2");
         yield* Fs.writeFileString(File, "{ not json");
         expect(yield* State.readState(TestProject)).toEqual(State.EmptyState);
-        yield* Fs.writeFileString(File, JSON.stringify({ version: 2, procedures: {} }));
+        yield* Fs.writeFileString(File, JSON.stringify({ version: 3, procedures: {} }));
+        expect(yield* State.readState(TestProject)).toEqual(State.EmptyState);
+        yield* Fs.writeFileString(File, JSON.stringify({ version: 2, procedures: { "A.proc.ts": { runId: "r" } } }));
         expect(yield* State.readState(TestProject)).toEqual(State.EmptyState);
     }).pipe(Effect.provide(Live)));
 });

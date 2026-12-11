@@ -1,10 +1,10 @@
 /**
- * The entrypoint of the AgentProc VS Code extension, which esbuild bundles to
+ * The entrypoint of the AssetProc VS Code extension, which esbuild bundles to
  * `Distribution/Extension.cjs`. It validates procedure files on open and save,
  * and the whole project when the config changes, shows Build and Dry Run above
  * each procedure, and runs the CLI's commands in a terminal.
  *
- * @module agent-proc-vscode/Extension
+ * @module asset-proc-vscode/Extension
  *
  * @file      Extension.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -27,11 +27,11 @@ import { isConfigFile, isProcedureFile, ProcedureDiagnostics } from "./Diagnosti
 export function activate(Context: Vscode.ExtensionContext): void
 {
     const Runtime = ManagedRuntime.make(NodeServices.layer);
-    const Output: Vscode.OutputChannel = Vscode.window.createOutputChannel("AgentProc");
+    const Output: Vscode.OutputChannel = Vscode.window.createOutputChannel("AssetProc");
     const Diagnostics = new ProcedureDiagnostics(Runtime, Output);
     Context.subscriptions.push(Output, Diagnostics, { dispose: () => void Runtime.dispose() });
 
-    const Enabled = (): boolean => Vscode.workspace.getConfiguration("agentProc").get<boolean>("validate", true);
+    const Enabled = (): boolean => Vscode.workspace.getConfiguration("assetProc").get<boolean>("validate", true);
     const Report = (Cause: unknown): void => Output.appendLine(`Validation failed: ${ String(Cause) }`);
     const ValidateDocument = (Document: Vscode.TextDocument): void =>
     {

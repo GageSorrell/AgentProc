@@ -1,9 +1,9 @@
 /**
- * The Vitest configuration of `@sorrell/agent-proc`. Runtime tests are
+ * The Vitest configuration of `asset-proc`. Runtime tests are
  * `Tests/**\/*.test.ts`, and type tests are `Tests/**\/*.test-d.ts`, which
  * Vitest checks with `tsc` against `tsconfig.test.json`.
  *
- * @module @sorrell/agent-proc/vitest.config
+ * @module asset-proc/vitest.config
  *
  * @file      vitest.config.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -16,7 +16,7 @@ import { defineProject } from "vitest/config";
 export default defineProject({
     test:
     {
-        name: "@sorrell/agent-proc",
+        name: "asset-proc",
         include: [ "Tests/**/*.test.ts" ],
         typecheck:
         {

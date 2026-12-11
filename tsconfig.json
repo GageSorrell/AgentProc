@@ -2,10 +2,10 @@
     "files": [],
     "references": [
         {
-            "path": "./Package/AgentProc"
+            "path": "./Package/AssetProc"
         },
         {
-            "path": "./Package/AgentProcPluginUnreal"
+            "path": "./Package/AssetProcPluginUnreal"
         },
         {
             "path": "./Package/CodeExtension"

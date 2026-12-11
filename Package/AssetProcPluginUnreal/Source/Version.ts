@@ -1,7 +1,7 @@
 /**
  * The package's version.
  *
- * @module @sorrell/agent-proc-plugin-unreal/Version
+ * @module @asset-proc/plugin-unreal/Version
  *
  * @file      Version.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

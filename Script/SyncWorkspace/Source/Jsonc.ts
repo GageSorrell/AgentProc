@@ -2,7 +2,7 @@
  * Utilities for parsing JSON with comments (JSONC), the dialect used by VS Code's
  * configuration files and tolerated by Unreal's descriptor files.
  *
- * @module agent-proc-sync-workspace/Jsonc
+ * @module asset-proc-sync-workspace/Jsonc
  *
  * @file      Jsonc.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

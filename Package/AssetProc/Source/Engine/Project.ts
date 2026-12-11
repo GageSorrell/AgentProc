@@ -1,8 +1,8 @@
 /**
- * The project that the engine works on: `agent-proc.config.ts`, the directory
+ * The project that the engine works on: `asset-proc.config.ts`, the directory
  * that holds it, and the procedures it loads, with the errors of loading them.
  *
- * @module @sorrell/agent-proc/Engine/Project
+ * @module asset-proc/Engine/Project
  *
  * @file      Project.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -20,7 +20,7 @@ import type { ProcedureContext } from "../Step/StepContext.ts";
  *
  * @since 1.0.0
  */
-export const ConfigFileName = "agent-proc.config.ts";
+export const ConfigFileName = "asset-proc.config.ts";
 
 /**
  * The directory, under the project's root, that holds the engine's state, work
@@ -28,7 +28,7 @@ export const ConfigFileName = "agent-proc.config.ts";
  *
  * @since 1.0.0
  */
-export const StateDirectoryName = ".agent-proc";
+export const StateDirectoryName = ".asset-proc";
 
 /**
  * A loaded config and where it is.
@@ -41,7 +41,7 @@ export interface Project
     /** The absolute path of the directory that holds the config. */
     readonly root: string;
 
-    /** The absolute path of `agent-proc.config.ts`. */
+    /** The absolute path of `asset-proc.config.ts`. */
     readonly configFile: string;
 
     /** The config that the file exports by default. */
@@ -99,7 +99,7 @@ export function asCodec(Inputs: Schema.Top): Schema.Codec<unknown, unknown>
 }
 
 /**
- * No `agent-proc.config.ts` was found in a directory or any of its ancestors.
+ * No `asset-proc.config.ts` was found in a directory or any of its ancestors.
  *
  * @since 1.0.0
  */
@@ -115,7 +115,7 @@ export class ConfigNotFoundError extends Schema.TaggedError<ConfigNotFoundError>
     override get message(): string
     {
         return `No ${ ConfigFileName } was found in ${ this.from } or any directory above it. `
-            + "Run `agent-proc init` to create one.";
+            + "Run `asset-proc init` to create one.";
     }
 }
 

@@ -1,10 +1,11 @@
 /**
  * How the plugin's steps and output types reach Unreal Editor: where its MCP
  * server listens, found from the options of `Unreal()` or from the Unreal
- * project's settings, and the function that calls a tool. Each call is
- * recorded as an intent, and is not made in a dry run.
+ * project's settings, and the functions that call a tool. A call that may
+ * change something is recorded as an intent, and is not made in a dry run; a
+ * query, which changes nothing, is always made.
  *
- * @module @sorrell/agent-proc-plugin-unreal/Connection
+ * @module @asset-proc/plugin-unreal/Connection
  *
  * @file      Connection.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -12,10 +13,10 @@
  * @license   MIT
  */
 
-import { ExecutionMode } from "@sorrell/agent-proc";
+import { ExecutionMode } from "asset-proc";
 import { Effect, FileSystem, Path } from "effect";
 import {
-    AgentProcToolset,
+    AssetProcToolset,
     callEditorTool,
     callToolArguments,
     DefaultHost,
@@ -39,7 +40,7 @@ export interface ConnectionOptions
 
     /**
      * The `.uproject` file, or the directory that holds it, relative to the
-     * directory of `agent-proc.config.ts`. It is found by default: the
+     * directory of `asset-proc.config.ts`. It is found by default: the
      * nearest one above that directory, or the only one up to two levels
      * below it.
      */
@@ -59,17 +60,17 @@ export interface ConnectionOptions
 }
 
 /**
- * A call of one of the AgentProc toolset's tools.
+ * A call of one of the AssetProc toolset's tools.
  *
  * @since 1.0.0
  */
-export interface AgentProcCall
+export interface AssetProcCall
 {
 
     /** The step instance's `id`, or `outputs` for an output type. */
     readonly step: string;
 
-    /** The root of the AgentProc project, which the Unreal project is found from. */
+    /** The root of the AssetProc project, which the Unreal project is found from. */
     readonly root: string;
     readonly tool: string;
     readonly arguments: { readonly [Name: string]: unknown };
@@ -86,19 +87,48 @@ export interface AgentProcCall
 export interface Connection
 {
 
-    /** Where the editor's MCP server listens, for an AgentProc project. */
+    /** Where the editor's MCP server listens, for an AssetProc project. */
     readonly endpoint: (Root: string) => Effect.Effect<EditorEndpoint, UnrealProjectNotFoundError, FileSystem.FileSystem | Path.Path>;
 
     /**
-     * Calls a tool of the AgentProc toolset, after recording the call as an
+     * Calls a tool of the AssetProc toolset, after recording the call as an
      * intent. In a dry run, it is not made, and gives `undefined`.
      */
-    readonly call: (Call: AgentProcCall) => Effect.Effect<
+    readonly call: (Call: AssetProcCall) => Effect.Effect<
         unknown,
         EditorError | UnrealProjectNotFoundError,
         FileSystem.FileSystem | Path.Path | ExecutionMode.ExecutionMode
     >;
+
+    /**
+     * Calls a tool of the AssetProc toolset that changes nothing, such as one
+     * that hashes what is in the editor. It is not recorded as an intent, and
+     * is made in a dry run too, as verifiers' checks are.
+     */
+    readonly query: (Call: Omit<AssetProcCall, "step">) => Effect.Effect<
+        unknown,
+        EditorError | UnrealProjectNotFoundError,
+        FileSystem.FileSystem | Path.Path
+    >;
 }
+
+/** Resolves the Unreal project for both editor calls and offline verification. */
+export const unrealProjectDirectory = Effect.fn("Connection.unrealProjectDirectory")(function* (Root: string, Project?: string)
+{
+    const PathService = yield* Path.Path;
+    if (Project === undefined)
+    {
+        return PathService.dirname(yield* findUnrealProject(Root));
+    }
+    const Fs = yield* FileSystem.FileSystem;
+    const Given: string = PathService.resolve(Root, Project);
+    const Info = yield* Fs.stat(Given).pipe(Effect.orElseSucceed(() => undefined));
+    if (Info === undefined)
+    {
+        return yield* new UnrealProjectNotFoundError({ detail: `${ Given } does not exist.`, from: Root });
+    }
+    return Info.type === "Directory" ? Given : PathService.dirname(Given);
+});
 
 /**
  * Makes the connection that `Unreal()`'s steps and output types use.
@@ -112,38 +142,22 @@ export function makeConnection(Options: ConnectionOptions = {}): Connection
 
     const Endpoint = Effect.fn("Connection.endpoint")(function* (Root: string)
     {
-        const Fs = yield* FileSystem.FileSystem;
-        const PathService = yield* Path.Path;
         if (Options.port !== undefined)
         {
             return { host: Host, path: Options.path ?? DefaultUrlPath, port: Options.port } satisfies EditorEndpoint;
         }
-        let ProjectDirectory: string = "";
-        if (Options.project === undefined)
-        {
-            ProjectDirectory = PathService.dirname(yield* findUnrealProject(Root));
-        }
-        else
-        {
-            const Given: string = PathService.resolve(Root, Options.project);
-            const Info = yield* Fs.stat(Given).pipe(Effect.orElseSucceed(() => undefined));
-            if (Info === undefined)
-            {
-                return yield* new UnrealProjectNotFoundError({ detail: `${ Given } does not exist.`, from: Root });
-            }
-            ProjectDirectory = Info.type === "Directory" ? Given : PathService.dirname(Given);
-        }
+        const ProjectDirectory: string = yield* unrealProjectDirectory(Root, Options.project);
         const Found: EditorEndpoint = yield* readEndpoint(ProjectDirectory, Host);
         return Options.path === undefined ? Found : { ...Found, path: Options.path };
     });
 
-    const Call = Effect.fn("Connection.call")(function* (Request: AgentProcCall)
+    const Call = Effect.fn("Connection.call")(function* (Request: AssetProcCall)
     {
         const Mode = yield* ExecutionMode.ExecutionMode;
         const Reached: EditorEndpoint = yield* Endpoint(Request.root);
         yield* Mode.record({
             _tag: "McpTool",
-            arguments: callToolArguments({ arguments: Request.arguments, tool: Request.tool, toolset: AgentProcToolset }),
+            arguments: callToolArguments({ arguments: Request.arguments, tool: Request.tool, toolset: AssetProcToolset }),
             server: { _tag: "McpServerHttp", url: endpointUrl(Reached) },
             step: Request.step,
             tool: "call_tool"
@@ -152,8 +166,14 @@ export function makeConnection(Options: ConnectionOptions = {}): Connection
         {
             return undefined;
         }
-        return yield* Caller(Reached, { arguments: Request.arguments, timeout: Request.timeout, tool: Request.tool, toolset: AgentProcToolset });
+        return yield* Caller(Reached, { arguments: Request.arguments, timeout: Request.timeout, tool: Request.tool, toolset: AssetProcToolset });
     });
 
-    return { call: Call, endpoint: Endpoint };
+    const Query = Effect.fn("Connection.query")(function* (Request: Omit<AssetProcCall, "step">)
+    {
+        const Reached: EditorEndpoint = yield* Endpoint(Request.root);
+        return yield* Caller(Reached, { arguments: Request.arguments, timeout: Request.timeout, tool: Request.tool, toolset: AssetProcToolset });
+    });
+
+    return { call: Call, endpoint: Endpoint, query: Query };
 }

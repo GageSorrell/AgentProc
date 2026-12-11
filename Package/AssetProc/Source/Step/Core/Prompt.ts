@@ -3,7 +3,7 @@
  * composed from the procedure, its task, and the documents, references and
  * MCP servers it selects, and its `files` become its file outputs.
  *
- * @module @sorrell/agent-proc/Step/Core/Prompt
+ * @module asset-proc/Step/Core/Prompt
  *
  * @file      Prompt.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -91,7 +91,7 @@ export const PromptStep = defineStep({
             Issues.push({
                 path: Inputs.agent === undefined ? [] : [ "agent" ],
                 message: Inputs.agent === undefined
-                    ? "The config has no `default` agent. Add one to `agents` in agent-proc.config.ts."
+                    ? "The config has no `default` agent. Add one to `agents` in asset-proc.config.ts."
                     : `The config has no agent named "${ Agent }".`
             });
         }

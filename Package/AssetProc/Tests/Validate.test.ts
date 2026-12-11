@@ -1,7 +1,7 @@
 /**
  * Tests of the `Validate` filters and of deferred checks.
  *
- * @module @sorrell/agent-proc/Tests/Validate.test
+ * @module asset-proc/Tests/Validate.test
  *
  * @file      Validate.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -89,7 +89,7 @@ describe("Validate.fileExists", () =>
         {
             const Fs = yield* FileSystem.FileSystem;
             const PathService = yield* Path.Path;
-            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "agent-proc-validate-" });
+            const Directory = yield* Fs.makeTempDirectoryScoped({ prefix: "asset-proc-validate-" });
             yield* Fs.writeFileString(PathService.join(Directory, "Make.py"), "print('hi')\n");
             yield* Fs.makeDirectory(PathService.join(Directory, "Out"));
             const Context = { directory: Directory };

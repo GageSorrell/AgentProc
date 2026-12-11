@@ -3,7 +3,7 @@
  * nested properties, array elements, concurrent groups, and the fallback to
  * the nearest ancestor that exists.
  *
- * @module agent-proc-vscode/Tests/Ranges.test
+ * @module asset-proc-vscode/Tests/Ranges.test
  *
  * @file      Ranges.test.ts
  * @author    Gage Sorrell <gage@sorrell.sh>
@@ -14,8 +14,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { rangeOfPath, type PathSegment } from "../Source/Ranges.ts";
 
-/** A procedure file, as `agent-proc new` writes one, with a concurrent group. */
-const Procedure: string = `import { AssetProcedure, Document, Ref } from "@sorrell/agent-proc";
+/** A procedure file, as `asset-proc new` writes one, with a concurrent group. */
+const Procedure: string = `import { AssetProcedure, Document, Ref } from "asset-proc";
 
 export default AssetProcedure({
     name: "Crate",
@@ -107,7 +107,7 @@ describe("rangeOfPath", () =>
 
     it("reads configs, consts, and wrapped expressions", () =>
     {
-        const Config: string = `import { CoreSteps, defineConfig } from "@sorrell/agent-proc";
+        const Config: string = `import { CoreSteps, defineConfig } from "asset-proc";
 const Plugin = Unreal();
 export default defineConfig({ steps: [ ...CoreSteps, Plugin.steps[0] ], outputs: [] } as const);
 `;

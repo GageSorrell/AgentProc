@@ -1,7 +1,7 @@
 /**
  * The `write-file` core step, which writes text to a file.
  *
- * @module @sorrell/agent-proc/Step/Core/WriteFile
+ * @module asset-proc/Step/Core/WriteFile
  *
  * @file      WriteFile.ts
  * @author    Gage Sorrell <gage@sorrell.sh>

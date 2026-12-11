@@ -1,4 +1,4 @@
-# Unreal Engine build output and editor state for the AgentProcDev host project.
+# Unreal Engine build output and editor state for the AssetProcDev host project.
 Binaries/
 Intermediate/
 Saved/
@@ -15,4 +15,4 @@ DerivedDataCache/
 # The same, for plugins developed in this project.
 Plugins/*/Binaries/
 Plugins/*/Intermediate/
-.agent-proc/
+.asset-proc/
